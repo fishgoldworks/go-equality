@@ -1,0 +1,22 @@
+# Dependencies and package-manager state
+node_modules/
+
+# Generated distributions and documentation
+/artifacts/
+/package/
+
+# Build staging and temporary files
+/.go-equality-build-*/
+.tmp/
+temp/
+
+# Coverage and local test results
+/coverage/
+
+# Package archives
+*.tgz
+
+# Editor and operating-system files
+.DS_Store
+/.idea/
+/nbproject/

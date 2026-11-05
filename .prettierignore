@@ -1,0 +1,28 @@
+# Dependencies and package-manager state
+node_modules/
+
+# Generated distributions and documentation
+/README.md
+/artifacts/
+/docs/API.md
+/package/
+
+# Build staging and temporary files
+/.go-equality-build-*/
+.tmp/
+temp/
+
+# Coverage and local test results
+/coverage/
+
+# Lockfiles
+/package-lock.json
+
+# Historical records and third-party material
+/CHANGELOG.md
+/LICENSE.md
+
+# Editor and operating-system files
+.DS_Store
+/.idea/
+/nbproject/
