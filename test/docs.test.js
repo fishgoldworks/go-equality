@@ -62,7 +62,7 @@ test('README links every public function to the full API documentation', () => {
   for (const [alias, canonical] of Object.entries(aliases)) {
     const anchor = canonical.replace('.', '').toLowerCase() + 'value-other';
     assert.ok(summary.includes('[`' + alias + '`](docs/API.md#' + anchor + ')'));
-    assert.ok(reference.includes('Also exported as `' + alias + '`.'));
+    assert.ok(reference.includes('Also exported as [`' + alias + '`](#' + anchor + ').'));
     assert.doesNotMatch(reference, new RegExp('^### `' + alias + '\\(', 'm'));
   }
   assert.match(readme, /docs-100%25-brightgreen/);
@@ -80,13 +80,18 @@ test('README links every public function to the full API documentation', () => {
       assert.match(section[1], /^\|\s+`other`\s+\|\s+`unknown`\s+\|/m);
     }
     if (name === 'isEqual.custom' || name === 'isEqual.create') {
-      assert.match(section[1], /^\|\s+`customizer`\s+\|\s+`EqualityCustomizer`\s+\|/m);
-      assert.match(section[1], /^\|\s+`options\?`\s+\|\s+`EqualityOptions`\s+\|\s+`undefined`\s+\|/m);
+      assert.match(section[1], /^\|\s+`customizer`\s+\|\s+\[`EqualityCustomizer`\]\(#equalitycustomizer\)\s+\|/m);
+      assert.match(
+        section[1],
+        /^\|\s+`options\?`\s+\|\s+\[`EqualityOptions`\]\(#equalityoptions\)\s+\|\s+`undefined`\s+\|/m
+      );
     }
     assert.match(section[1], /^\*\*Examples\*\*$/m);
     assert.match(
       section[1],
-      name === 'isEqual.create' ? /\*\*Returns:\*\* `EqualityComparator`/ : /\*\*Returns:\*\* `boolean`/
+      name === 'isEqual.create'
+        ? /\*\*Returns:\*\* \[`EqualityComparator`\]\(#equalitycomparator\)/
+        : /\*\*Returns:\*\* `boolean`/
     );
     assert.match(section[1], /\*\*Notes\*\*/);
     assert.match(section[1], /\/\/ => true/);
@@ -125,8 +130,8 @@ test('the full reference inventories each exported TypeScript type', () => {
   const exported = [...declarations.matchAll(/^export (?:type|interface) (\w+)/gm)].map((match) => match[1]);
   const section = reference.split('## TypeScript types\n')[1]?.split('\n## ')[0];
   assert.ok(section, 'Document the type-only exports in the full API reference.');
-  const entries = [...section.matchAll(/^\|\s+`(\w+)`\s+\|/gm)].map((match) => match[1]);
-  assert.deepEqual(entries.sort(), exported.sort(), 'Every exported type must have exactly one table entry.');
+  const entries = [...section.matchAll(/^### `(\w+)`$/gm)].map((match) => match[1]);
+  assert.deepEqual(entries.sort(), exported.sort(), 'Every exported type must have exactly one reference heading.');
   assert.match(readme, /\]\(docs\/API\.md#typescript-types\)/);
 });
 

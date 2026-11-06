@@ -127,13 +127,19 @@ test('strict and loose aliases share complete entries without duplicate summary 
 });
 
 test('generation rejects undocumented, duplicate and incorrect alias mappings', () => {
-  for (const name of ['isLooseEqual', 'isStrictEqual']) {
-    const note = 'Also exported as `' + name + '`.';
-    for (const replacement of ['', note + '\n' + note]) {
-      const sources = templates();
-      sources.API = sources.API.replace(note, replacement);
+  const original = templates();
+  original.API = original.API.replace(/\r\n/g, '\n');
+  for (const [name, anchor] of Object.entries({
+    isLooseEqual: 'isequalloosevalue-other',
+    isStrictEqual: 'isequalstrictvalue-other'
+  })) {
+    const note = '\nAlso exported as [`' + name + '`](#' + anchor + ').\n';
+    for (const replacement of ['\n', note + note]) {
+      const sources = { ...original, API: original.API.replace(note, replacement) };
       assert.throws(() => render(sources, metadata, api), /public call forms/);
     }
+    const wrongLink = { ...original, API: original.API.replace(note, note.replace(anchor, 'isequalvalue-other')) };
+    assert.throws(() => render(wrongLink, metadata, api), /must link to its own reference section/);
     assert.throws(() => render(templates(), metadata, { ...api, [name]: () => true }), /same function/);
     const sources = templates();
     sources.API = sources.API.replace('[`' + name + '`]', '[`missingAlias`]');

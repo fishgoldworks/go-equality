@@ -28,7 +28,7 @@ The **fallback mode** supplies the standard comparison rules used when your cust
 | [`isEqual.custom(value, other, customizer, options?)`](#isequalcustomvalue-other-customizer-options) | Checks whether two values are deeply equal, using your callback to customise individual comparisons.                                                                                                   | **`boolean`**<br><br>`true` if the values are equal under the custom rules and fallback mode; otherwise `false`.                                                                                  |
 | [`isEqual.create(customizer, options?)`](#isequalcreatecustomizer-options)                           | Creates a reusable function for deep comparison using your callback and a saved fallback mode.                                                                                                         | **`Function`** — `(value, other) => boolean`<br><br>A reusable function that compares two values. When called, it returns `true` if they are equal under the configured rules; otherwise `false`. |
 
-All three standard modes perform **deep comparison**; strict mode is not JavaScript's `===` operator. For custom strict or loose comparison, pass `{ mode: 'strict' }` or `{ mode: 'loose' }` to `isEqual.custom()` or `isEqual.create()`. Use these two methods for all custom comparisons: the strict and loose functions do not have their own `.custom()` or `.create()` methods.
+All three standard modes perform **deep comparison**; strict mode is not JavaScript's `===` operator. For custom strict or loose comparison, pass `{ mode: 'strict' }` or `{ mode: 'loose' }` to [`isEqual.custom()`](#isequalcustomvalue-other-customizer-options) or [`isEqual.create()`](#isequalcreatecustomizer-options). Use these two methods for all custom comparisons: the strict and loose functions do not have their own [`.custom()`](#isequalcustomvalue-other-customizer-options) or [`.create()`](#isequalcreatecustomizer-options) methods.
 
 See [supported types](#supported-types) for the values compared structurally and those that require the same reference.
 
@@ -134,7 +134,7 @@ Only the wrapped primitive value matters: extra properties, overridden `valueOf`
 
 Checks whether two values are deeply equal, preserving primitive types and distinguishing wrapper objects from primitive values.
 
-Also exported as `isStrictEqual`.
+Also exported as [`isStrictEqual`](#isequalstrictvalue-other).
 
 Use this mode when both the contents and the distinction between a primitive and its wrapper matter. It compares nested contents of arrays and supported objects, so separate objects can still be equal. For example, two separate `new Number(1)` objects can compare equal, but `new Number(1)` is not equal to the primitive number `1`. Ordinary constructors must match unless applicable `equals()` methods override that check.
 
@@ -235,7 +235,7 @@ The attached property is read-only and non-enumerable.
 
 Checks whether two values are deeply equal, allowing primitive conversions such as `1` matching `'1'`.
 
-Also exported as `isLooseEqual`.
+Also exported as [`isLooseEqual`](#isequalloosevalue-other).
 
 Use this mode when a primitive type difference should not by itself make otherwise matching data unequal. The conversions also apply inside arrays, objects and collections. Wrapper objects are compared as their contained values, and ordinary objects do not need to share a constructor.
 
@@ -349,12 +349,12 @@ This call returns the comparison result immediately. Use [`isEqual.create`](#ise
 
 **Parameters**
 
-| Parameter    | Type                 | Default     | Description                                                                                                              |
-| ------------ | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `value`      | `unknown`            | —           | The first value to compare.                                                                                              |
-| `other`      | `unknown`            | —           | The second value to compare.                                                                                             |
-| `customizer` | `EqualityCustomizer` | —           | Synchronous `(value, other) => boolean \| undefined` callback. Receives original values, with no object bound as `this`. |
-| `options?`   | `EqualityOptions`    | `undefined` | Optional object with an own `mode`: `'default'`, `'strict'` or `'loose'`.                                                |
+| Parameter    | Type                                        | Default     | Description                                                                                                              |
+| ------------ | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `value`      | `unknown`                                   | —           | The first value to compare.                                                                                              |
+| `other`      | `unknown`                                   | —           | The second value to compare.                                                                                             |
+| `customizer` | [`EqualityCustomizer`](#equalitycustomizer) | —           | Synchronous `(value, other) => boolean \| undefined` callback. Receives original values, with no object bound as `this`. |
+| `options?`   | [`EqualityOptions`](#equalityoptions)       | `undefined` | Optional object with an own `mode`: `'default'`, `'strict'` or `'loose'`.                                                |
 
 An omitted or `undefined` `mode` selects `'default'`. See [caller customisers](#caller-customisers) for configuration validation and callback rules.
 
@@ -414,18 +414,18 @@ Creates a reusable function for deep comparison using your callback and a saved 
 
 Use this when several comparisons should share the same custom rule. Creating the function checks the customiser and options once and saves the selected mode. Calling the returned function later compares two values and returns a boolean, using the same rules as [`isEqual.custom`](#isequalcustomvalue-other-customizer-options).
 
-Creation does not call the customiser, compare any values or change `isEqual` globally.
+Creation does not call the customiser, compare any values or change [`isEqual`](#isequalvalue-other) globally.
 
 **Parameters**
 
-| Parameter    | Type                 | Default     | Description                                                                                                                            |
-| ------------ | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `customizer` | `EqualityCustomizer` | —           | Synchronous `(value, other) => boolean \| undefined` callback, as in [`isEqual.custom`](#isequalcustomvalue-other-customizer-options). |
-| `options?`   | `EqualityOptions`    | `undefined` | Optional object with an own `mode`: `'default'`, `'strict'` or `'loose'`.                                                              |
+| Parameter    | Type                                        | Default     | Description                                                                                                                            |
+| ------------ | ------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `customizer` | [`EqualityCustomizer`](#equalitycustomizer) | —           | Synchronous `(value, other) => boolean \| undefined` callback, as in [`isEqual.custom`](#isequalcustomvalue-other-customizer-options). |
+| `options?`   | [`EqualityOptions`](#equalityoptions)       | `undefined` | Optional object with an own `mode`: `'default'`, `'strict'` or `'loose'`.                                                              |
 
 An omitted or `undefined` `mode` selects `'default'`. See [caller customisers](#caller-customisers) for configuration validation.
 
-**Returns:** `EqualityComparator` — a plain `(value, other) => boolean` function. It does not itself have `.strict`, `.loose`, `.custom` or `.create` methods.
+**Returns:** [`EqualityComparator`](#equalitycomparator) — a plain `(value, other) => boolean` function. It does not itself have [`.strict`](#isequalstrictvalue-other), [`.loose`](#isequalloosevalue-other), [`.custom`](#isequalcustomvalue-other-customizer-options) or [`.create`](#isequalcreatecustomizer-options) methods.
 
 **Errors**
 
@@ -627,17 +627,17 @@ These rules apply to nested values as well as the top-level inputs. A caller cus
 
 **Unboxed** means comparing the contained primitive value. **Coercion** means converting primitive values for comparison.
 
-| Behaviour                                                                               | `isEqual`  | `isEqual.strict` | `isEqual.loose` |
-| --------------------------------------------------------------------------------------- | ---------- | ---------------- | --------------- |
-| Primitive types                                                                         | Must match | Must match       | May coerce      |
-| Genuine `Number`/`String`/`Boolean`/`BigInt`/`Symbol` wrappers                          | Unboxed    | Preserved        | Unboxed         |
-| Ordinary object constructors                                                            | Must match | Must match       | Ignored         |
-| `NaN` compared with `NaN`                                                               | Equal      | Equal            | Equal           |
-| `+0` compared with `-0`                                                                 | Equal      | Equal            | Equal           |
-| Identical object/function/symbol reference                                              | Equal      | Equal            | Equal           |
-| Own non-enumerable and symbol properties ([exceptions](#supported-types))               | Compared   | Compared         | Compared        |
-| `Map`/`Set` insertion order                                                             | Ignored    | Ignored          | Ignored         |
-| Extra own properties on arrays and supported built-ins ([exceptions](#supported-types)) | Compared   | Compared         | Compared        |
+| Behaviour                                                                               | [`isEqual`](#isequalvalue-other) | [`isEqual.strict`](#isequalstrictvalue-other) | [`isEqual.loose`](#isequalloosevalue-other) |
+| --------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------- | ------------------------------------------- |
+| Primitive types                                                                         | Must match                       | Must match                                    | May coerce                                  |
+| Genuine `Number`/`String`/`Boolean`/`BigInt`/`Symbol` wrappers                          | Unboxed                          | Preserved                                     | Unboxed                                     |
+| Ordinary object constructors                                                            | Must match                       | Must match                                    | Ignored                                     |
+| `NaN` compared with `NaN`                                                               | Equal                            | Equal                                         | Equal                                       |
+| `+0` compared with `-0`                                                                 | Equal                            | Equal                                         | Equal                                       |
+| Identical object/function/symbol reference                                              | Equal                            | Equal                                         | Equal                                       |
+| Own non-enumerable and symbol properties ([exceptions](#supported-types))               | Compared                         | Compared                                      | Compared                                    |
+| `Map`/`Set` insertion order                                                             | Ignored                          | Ignored                                       | Ignored                                     |
+| Extra own properties on arrays and supported built-ins ([exceptions](#supported-types)) | Compared                         | Compared                                      | Compared                                    |
 
 Default and loose modes ignore extra wrapper properties. `arguments` objects omit `callee` and `Symbol.iterator` in every mode.
 
@@ -707,7 +707,7 @@ You can pass a customiser for a particular comparison or define an `equals(other
 
 #### When custom comparison is useful
 
-Use a customiser when you have a **partial rule** for certain values and want the library to compare the surrounding structure. If your own function already compares the complete inputs and always returns the boolean answer you need, call it directly; passing it through `isEqual.custom()` adds little value.
+Use a customiser when you have a **partial rule** for certain values and want the library to compare the surrounding structure. If your own function already compares the complete inputs and always returns the boolean answer you need, call it directly; passing it through [`isEqual.custom()`](#isequalcustomvalue-other-customizer-options) adds little value.
 
 For example, a product-search form may deliberately treat its search text and category labels case-insensitively, while still requiring its stock filter to match:
 
@@ -758,7 +758,7 @@ Here is how the rule applies to each kind of value in the example. **Callback or
 | Corresponding category strings | `true`            | Accept those string pairs.                                                |
 | Stock-filter booleans          | `undefined`       | Apply normal boolean equality; `true` and `false` differ.                 |
 
-**Returning `true` for an object pair accepts that whole pair without visiting its children.** Returning `false` rejects that pair; it does not request fallback. Returning `undefined` allows normal comparison, which may reach nested values. The final result of `.custom()` is always a boolean when it completes normally; `.create()` instead returns a configured comparator function.
+**Returning `true` for an object pair accepts that whole pair without visiting its children.** Returning `false` rejects that pair; it does not request fallback. Returning `undefined` allows normal comparison, which may reach nested values. The final result of [`.custom()`](#isequalcustomvalue-other-customizer-options) is always a boolean when it completes normally; [`.create()`](#isequalcreatecustomizer-options) instead returns a configured comparator function.
 
 This rule affects every string pair passed to it, regardless of the property name. Use it only when all such strings can safely be compared without case, including identifiers and other fields. For rules that differ by field, write a dedicated comparator or select and normalise the relevant fields first. The customiser does not receive a property path.
 
@@ -778,7 +778,7 @@ Property names are matched exactly and are not passed to the callback. Standard 
 
 Customisers must be synchronous, leave compared data unchanged, and give a consistent answer for the same pair during one comparison. A pair may be checked more than once or reused from the current comparison's matching state, so do not rely on callback counts or order. The callback receives no property path or internal comparison state and has no object bound as `this`.
 
-In TypeScript, `EqualityCustomizer` declares `this: undefined` to describe the unbound call, not an extra argument. A callback that declares a required receiver object must be bound first, such as `rule.bind(settings)`, or wrapped in an arrow callback that calls its owner. This does not detect every implicitly receiver-dependent method; keep the runtime invocation rule in mind.
+In TypeScript, [`EqualityCustomizer`](#equalitycustomizer) declares `this: undefined` to describe the unbound call, not an extra argument. A callback that declares a required receiver object must be bound first, such as `rule.bind(settings)`, or wrapped in an arrow callback that calls its owner. This does not detect every implicitly receiver-dependent method; keep the runtime invocation rule in mind.
 
 The library does not automatically call your callback with the arguments reversed. If your application needs symmetric equality, make sure your rule gives the same answer in both directions. Collection matching does not require transitivity, but your application may: if A equals B and B equals C, it may need A to equal C too.
 
@@ -928,12 +928,24 @@ Comparison functions accept two `unknown` values and return `boolean`; their res
 
 These five type-only exports are available from the package root. They describe the existing JavaScript API; they are not runtime properties. See [TypeScript in the README](../README.md#typescript) for import guidance and receiver requirements.
 
-| Type                 | Contract                                                                                                                                                                                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EqualityComparator` | `(value: unknown, other: unknown) => boolean`. A plain synchronous comparator with two required inputs; its boolean result does not narrow either input.                                                                                                   |
-| `EqualityCustomizer` | `(this: undefined, value: unknown, other: unknown) => boolean \| undefined`. A synchronous rule for reached pairs. `this` is a receiver annotation, not a third argument; bind callbacks that require an object receiver.                                  |
-| `EqualityMode`       | `'default' \| 'strict' \| 'loose'`. Selects the standard comparison rules used when a customiser delegates.                                                                                                                                                |
-| `EqualityOptions`    | An object with `readonly mode?: EqualityMode \| undefined`. Omitting the option or supplying `undefined` selects default mode. Runtime validation rejects unknown own keys and ignores inherited configuration; the type is not an exact-object validator. |
-| `EqualityFunction`   | The callable `(value: unknown, other: unknown) => boolean` interface of `isEqual`, with readonly `strict`, `loose`, `custom` and `create` methods. It describes that function, not the non-callable root namespace.                                        |
+### `EqualityComparator`
 
-Comparison is synchronous. The comparator returned by `isEqual.create()` has the plain `EqualityComparator` signature, without the attached methods of `EqualityFunction`. The root export object is not callable. Full callback and configuration rules, including validation and exceptions, are in [caller customisers](#caller-customisers).
+`(value: unknown, other: unknown) => boolean`. A plain synchronous comparator with two required inputs; its boolean result does not narrow either input.
+
+### `EqualityCustomizer`
+
+`(this: undefined, value: unknown, other: unknown) => boolean | undefined`. A synchronous rule for reached pairs. `this` is a receiver annotation, not a third argument; bind callbacks that require an object receiver.
+
+### `EqualityMode`
+
+`'default' | 'strict' | 'loose'`. Selects the standard comparison rules used when a customiser delegates.
+
+### `EqualityOptions`
+
+An object with an optional readonly `mode` of type [`EqualityMode`](#equalitymode) or `undefined`. Omitting the option or supplying `undefined` selects default mode. Runtime validation rejects unknown own keys and ignores inherited configuration. TypeScript allows additional keys in some assignments.
+
+### `EqualityFunction`
+
+The callable `(value: unknown, other: unknown) => boolean` interface of [`isEqual`](#isequalvalue-other), with readonly [`strict`](#isequalstrictvalue-other), [`loose`](#isequalloosevalue-other), [`custom`](#isequalcustomvalue-other-customizer-options) and [`create`](#isequalcreatecustomizer-options) methods. It describes that function, not the non-callable root namespace.
+
+Comparison is synchronous. The comparator returned by [`isEqual.create()`](#isequalcreatecustomizer-options) has the plain [`EqualityComparator`](#equalitycomparator) signature, without the attached methods of [`EqualityFunction`](#equalityfunction). The root export object is not callable. Full callback and configuration rules, including validation and exceptions, are in [caller customisers](#caller-customisers).

@@ -31,8 +31,8 @@ See [Migration](README.md#migration) for upgrading from 1.0.4.
 
 ### Added
 
-- Added `isEqual.strict` and `isEqual.loose` aliases, while retaining the standalone `isStrictEqual` and `isLooseEqual` exports.
-- Added `isEqual.custom()` for individual custom comparisons and `isEqual.create()` for reusable comparison functions. Callbacks return `true` or `false` to decide equality, or `undefined` to use the selected default, strict or loose rules.
+- Added [`isEqual.strict`](docs/API.md#isequalstrictvalue-other) and [`isEqual.loose`](docs/API.md#isequalloosevalue-other) aliases, while retaining the standalone [`isStrictEqual`](docs/API.md#isequalstrictvalue-other) and [`isLooseEqual`](docs/API.md#isequalloosevalue-other) exports.
+- Added [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) for individual custom comparisons and [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) for reusable comparison functions. Callbacks return `true` or `false` to decide equality, or `undefined` to use the selected default, strict or loose rules.
 - Included TypeScript declarations supporting TypeScript 3.0 and later, with default and named imports, callback inference and validation of unbound receivers.
 
 ### Changed

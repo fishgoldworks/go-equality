@@ -8,9 +8,9 @@
 - **Version:** [{{VERSION}}](CHANGELOG.md)
 - **Licence:** [{{LICENSE}}](LICENSE.md)
 
-Use `isEqual(value, other)` to compare primitives and the nested contents of arrays and supported objects. Separate instances can compare equal even when they do not share a reference. Choose `isEqual.strict()` or `isEqual.loose()` to control how type differences are handled.
+Use [`isEqual(value, other)`](docs/API.md#isequalvalue-other) to compare primitives and the nested contents of arrays and supported objects. Separate instances can compare equal even when they do not share a reference. Choose [`isEqual.strict()`](docs/API.md#isequalstrictvalue-other) or [`isEqual.loose()`](docs/API.md#isequalloosevalue-other) to control how type differences are handled.
 
-For values that need their own comparison rules, use `isEqual.custom()` for an individual comparison or `isEqual.create()` to create a reusable comparison function. Your callback handles those values while the library compares the surrounding structure.
+For values that need their own comparison rules, use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) for an individual comparison or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to create a reusable comparison function. Your callback handles those values while the library compares the surrounding structure.
 
 Circular references, `Date`, `RegExp`, `Map`, `Set`, typed arrays and binary buffers are supported. See [supported types](#supported-types) for their comparison rules and limitations.
 
@@ -95,7 +95,7 @@ isLooseEqual(1, '1');              // => true
 
 These paths support default and named ES module imports. In CommonJS, `require('go-equality/isEqual')` returns the function directly.
 
-Root and subpath imports refer to the same functions, including `isEqual`'s attached methods. See [TypeScript](#typescript) for module-resolution requirements.
+Root and subpath imports refer to the same functions, including [`isEqual`](docs/API.md#isequalvalue-other)'s attached methods. See [TypeScript](#typescript) for module-resolution requirements.
 
 Internal `src/` paths remain private.
 
@@ -146,11 +146,11 @@ Every mode compares the contents of arrays and supported objects, including nest
 
 A **primitive wrapper** is an object containing a primitive value. For example, `new Number(1)` creates a `Number` object containing the primitive number `1`. **Unboxed** below means that only the contained primitive value is compared. **Coercion** means converting primitive values for comparison.
 
-| Rule                         | Default: `isEqual` | Strict: `isEqual.strict` | Loose: `isEqual.loose` |
-| ---------------------------- | ------------------ | ------------------------ | ---------------------- |
-| Primitive types              | Must match         | Must match               | May coerce             |
-| Primitive wrappers           | Unboxed            | Preserved                | Unboxed                |
-| Ordinary object constructors | Must match         | Must match               | Ignored                |
+| Rule                         | Default: [`isEqual`](docs/API.md#isequalvalue-other) | Strict: [`isEqual.strict`](docs/API.md#isequalstrictvalue-other) | Loose: [`isEqual.loose`](docs/API.md#isequalloosevalue-other) |
+| ---------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| Primitive types              | Must match                                           | Must match                                                       | May coerce                                                    |
+| Primitive wrappers           | Unboxed                                              | Preserved                                                        | Unboxed                                                       |
+| Ordinary object constructors | Must match                                           | Must match                                                       | Ignored                                                       |
 
 <!-- prettier-ignore -->
 ```javascript
@@ -195,7 +195,7 @@ Circular references are supported. A shared child object can match separate chil
 
 ### Custom equality
 
-Use `isEqual.custom()` to compare values with your own rule, or `isEqual.create()` to save the rule for repeated comparisons. The callback, called a **customiser**, can handle particular values and leave others to standard comparison.
+Use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) to compare values with your own rule, or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to save the rule for repeated comparisons. The callback, called a **customiser**, can handle particular values and leave others to standard comparison.
 
 Ignore letter case when comparing strings; compare booleans normally:
 
@@ -236,7 +236,7 @@ sameFilters(saved, changed);                 // => false
 
 The example's rule applies to every string pair it receives. Use a separate comparison function when rules differ by field.
 
-Pass `{ mode: 'strict' }` or `{ mode: 'loose' }` as the options argument to `isEqual.custom()` or `isEqual.create()` to choose the standard rules used when the callback returns `undefined`. The default is `'default'`.
+Pass `{ mode: 'strict' }` or `{ mode: 'loose' }` as the options argument to [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to choose the standard rules used when the callback returns `undefined`. The default is `'default'`.
 
 See [custom equality](docs/API.md#custom-equality) for callback validation and how custom rules interact with object `equals()` methods.
 
@@ -253,7 +253,7 @@ Proxy targets are not unwrapped. See [errors and supported inputs](docs/API.md#e
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-Comparison functions accept two `unknown` values and return `boolean`. They do not narrow the inputs as TypeScript type guards. `isEqual.create()` returns a reusable function with the same input and return types.
+Comparison functions accept two `unknown` values and return `boolean`. They do not narrow the inputs as TypeScript type guards. [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) returns a reusable function with the same input and return types.
 
 Consumer declarations support TypeScript 3.0 or later. Additional module-resolution requirements are:
 
@@ -270,7 +270,7 @@ Customisers are called without an object bound as `this`. Bind callbacks that ne
 
 Custom comparisons run your callback before built-in equality checks. They can take longer than standard comparisons, especially for large `Map` and `Set` values.
 
-`isEqual.create()` checks the callback and options once. Each call still compares the values and runs your callback.
+[`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) checks the callback and options once. Each call still compares the values and runs your callback.
 
 Large `Map` or `Set` values with many possible matches can require substantial time and memory. Memory use can grow with the square of the collection size. Deep nesting is supported, but comparisons have no fixed time or memory budget.
 
@@ -280,9 +280,9 @@ The library does not change inputs or cache comparison results between calls. Se
 
 When upgrading from 1.0.4:
 
-- **Imports:** Import `isEqual`, `isLooseEqual` and `isStrictEqual` from `go-equality`. Replace imports from internal `src/` paths; those paths are no longer public. Existing root calls remain supported.
+- **Imports:** Import [`isEqual`](docs/API.md#isequalvalue-other), [`isLooseEqual`](docs/API.md#isequalloosevalue-other) and [`isStrictEqual`](docs/API.md#isequalstrictvalue-other) from `go-equality`. Replace imports from internal `src/` paths; those paths are no longer public. Existing root calls remain supported.
 - **Browser global:** Replace `Equality` with `goEquality`, for example `const { isEqual } = goEquality;`.
-- **Instance hooks:** Make custom instance `equals()` methods return `true` or `false`. Either method can reject the comparison, and both must accept it to bypass the normal structural checks. For a partial rule that delegates to the library, use `isEqual.custom()` and return `undefined` when your rule does not apply.
+- **Instance hooks:** Make custom instance `equals()` methods return `true` or `false`. Either method can reject the comparison, and both must accept it to bypass the normal structural checks. For a partial rule that delegates to the library, use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) and return `undefined` when your rule does not apply.
 - **Comparison changes:** Review comparisons that depend on loose object coercion, wrapper objects, sparse arrays, symbols, non-enumerable properties, constructors or `RegExp` `lastIndex`. Version 2 applies the documented rules consistently; loose mode does not call arbitrary object conversion methods. Convert application values explicitly when that is your intended rule.
 - **VM Buffers:** When comparing host `Buffer` values inside a Node VM or sandbox, expose the host's trusted `Buffer` constructor before loading the library.
 - **Runtime requirements:** Use Node.js 8.0.0 or later for CommonJS. Check [runtime support](#runtime-support) for ES module and browser requirements.

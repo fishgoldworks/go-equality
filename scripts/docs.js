@@ -59,11 +59,16 @@ function renderDocument(template, metadata, api, templateName, engines) {
       includeContents = true;
       continue;
     }
-    const alias = /^Also exported as `([\w.$]+)`\.$/.exec(line);
+    const alias = /^Also exported as \[`([\w.$]+)`\]\(#([^)]+)\)\.$/.exec(line);
     if (includeApi && currentApi && alias) {
       const resolve = (name) => name.split('.').reduce((value, part) => value?.[part], api);
       assert.ok(typeof resolve(alias[1]) === 'function', 'A direct import must name a public function: ' + alias[1]);
-      assert.equal(resolve(alias[1]), resolve(currentApi), 'A documented alias must be the same function: ' + alias[1]);
+      assert.equal(
+        resolve(alias[1]),
+        resolve(currentApi.name),
+        'A documented alias must be the same function: ' + alias[1]
+      );
+      assert.equal(alias[2], currentApi.anchor, 'An alias must link to its own reference section: ' + alias[1]);
       documented.push(alias[1]);
     }
     const heading = /^(#{1,6}) (.+)$/.exec(line);
@@ -88,8 +93,8 @@ function renderDocument(template, metadata, api, templateName, engines) {
     if (includeApi && level === 3) {
       const signature = /^`([\w.$]+)\(.*\)`$/.exec(title);
       assert.ok(signature, 'Public API headings must include a signature: ' + title);
-      currentApi = signature[1];
-      documented.push(currentApi);
+      currentApi = { name: signature[1], anchor: anchor + (count ? '-' + count : '') };
+      documented.push(currentApi.name);
     }
     const selectedSubsection = level === 3 && ['Supported types', 'Custom equality'].includes(title);
     if (includeContents && (level === 2 || (templateName === 'API' && selectedSubsection))) {
