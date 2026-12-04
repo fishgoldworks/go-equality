@@ -15,7 +15,12 @@ const settings = {
       'ES2020'
     ],
     ['subpaths-legacy-esm', ['subpaths-default.ts.txt'], 'ES2020', 'ESNext', 'node'],
-    ['subpaths-node', ['subpaths-named.mts.txt'], 'ES2020', 'NodeNext'],
+    ...['Node16', 'NodeNext'].map((mode) => [
+      'subpaths-' + mode.toLowerCase(),
+      ['require.cts', 'subpaths-require.cts.txt', 'subpaths-named.mts.txt'],
+      'ES2020',
+      mode
+    ]),
     ['subpaths-bundler', ['subpaths-named.mts.txt'], 'ES2020', 'Bundler']
   ],
   exportsOnly: false,
@@ -55,7 +60,7 @@ function check({
     let checked = 0;
     let rejected = 0;
     for (const [group, names, lib, mode, resolution] of settings.groups) {
-      if (mode === 'NodeNext' && !atLeast(4, 7)) {
+      if ((mode === 'Node16' || mode === 'NodeNext') && !atLeast(4, 7)) {
         continue;
       }
       if (mode === 'Bundler' && !atLeast(5, 0)) {

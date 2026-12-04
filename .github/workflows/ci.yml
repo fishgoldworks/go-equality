@@ -94,7 +94,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        typescript: ['3.0.3', '5.8.3']
+        typescript: ['3.0.3', '4.7.2', '5.0.2', '5.8.3']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
