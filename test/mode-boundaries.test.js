@@ -92,6 +92,7 @@ for (const [name, compare, mode] of routes) {
   test(name + ': boxed precision and mixed wrapper kinds follow the selected mode', () => {
     for (const [label, left, right, same, loose] of [...numericText, ...numericBoundaries, ...symbolBoundaries]) {
       const expected = mode === 'loose' ? loose : same;
+
       checkBoundaries(compare, Object(left), Object(right), expected, label + ' / both boxed');
       checkBoundaries(compare, Object(left), right, mode === 'strict' ? false : expected, label + ' / left boxed');
       checkBoundaries(compare, left, Object(right), mode === 'strict' ? false : expected, label + ' / right boxed');
@@ -102,6 +103,7 @@ for (const [name, compare, mode] of routes) {
     for (const value of wrappers) {
       const local = Object(value);
       const foreign = foreignBox(value);
+
       checkBoundaries(compare, local, foreign, mode !== 'strict', 'local versus foreign wrapper');
       checkBoundaries(compare, foreign, value, mode !== 'strict', 'foreign wrapper versus primitive');
       checkBoundaries(compare, foreign, foreignBox(value), true, 'same foreign constructor');
@@ -117,6 +119,7 @@ for (const [name, compare, mode] of routes) {
           }
         });
       }
+
       checkBoundaries(compare, object, 0, false, 'non-wrapper object versus number');
       checkBoundaries(compare, object, 0n, false, 'non-wrapper object versus bigint');
     }
@@ -124,12 +127,14 @@ for (const [name, compare, mode] of routes) {
 
   test(name + ': callable values remain identity-only without reading their properties', () => {
     function callback() {}
+
     const inaccessible = new Proxy(callback, {
       get() {
         throw new Error('Do not inspect a function while comparing identity');
       }
     });
     const revocable = Proxy.revocable(function other() {}, {});
+
     revocable.revoke();
     for (const fn of [inaccessible, revocable.proxy, class Example {}]) {
       checkBoundaries(compare, fn, fn, true, 'same callable');
@@ -142,6 +147,7 @@ for (const [name, compare, mode] of routes) {
     test(name + ': wrapper normalisation ignores conversion hooks and unrelated property getters', () => {
       for (const value of wrappers) {
         const decorated = Object(value);
+
         for (const property of ['valueOf', 'toString', Symbol.toPrimitive, 'equals', 'constructor', key]) {
           Object.defineProperty(decorated, property, {
             get() {
@@ -149,6 +155,7 @@ for (const [name, compare, mode] of routes) {
             }
           });
         }
+
         checkBoundaries(compare, decorated, value, true, 'decorated wrapper versus primitive');
         checkBoundaries(compare, decorated, Object(value), true, 'decorated wrapper versus fresh wrapper');
       }

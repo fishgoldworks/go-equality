@@ -1,4 +1,5 @@
 'use strict';
+
 // Runs on the consumer minimum without the modern development test runner.
 const assert = require('assert');
 const fs = require('fs');
@@ -7,10 +8,12 @@ const vm = require('vm');
 const entry = process.argv[2] ? path.resolve(process.argv[2]) : 'go-equality';
 const packageRoot = path.dirname(require.resolve(entry + '/package.json'));
 let checks = 0;
+
 function equal(actual, expected, label) {
   checks++;
   assert.strictEqual(actual, expected, label);
 }
+
 function throws(fn, type) {
   checks++;
   assert.throws(
@@ -22,23 +25,29 @@ function throws(fn, type) {
       : type
   );
 }
+
 function perfect(matrix, row, used) {
   if (row === matrix.length) {
     return true;
   }
+
   for (let column = 0; column < matrix.length; column++) {
     if (matrix[row][column] && !used[column]) {
       used[column] = true;
       if (perfect(matrix, row + 1, used)) {
         return true;
       }
+
       used[column] = false;
     }
   }
+
   return false;
 }
+
 function exercise(api, label) {
   const modes = [api.isEqual, api.isStrictEqual, api.isLooseEqual];
+
   equal(api.isEqual.strict, api.isStrictEqual, label + ' strict alias');
   equal(api.isEqual.loose, api.isLooseEqual, label + ' loose alias');
   modes.forEach(function (compare, mode) {
@@ -58,6 +67,7 @@ function exercise(api, label) {
         return ['second', 'first'];
       }
     });
+
     equal(compare(record, omitted), false, label + ' proxy omitted key');
     equal(compare(omitted, record), false, label + ' reversed proxy omitted key');
     equal(compare(record, virtual), true, label + ' reordered virtual keys');
@@ -115,6 +125,7 @@ function exercise(api, label) {
       [new WeakMap(), new WeakMap(), false],
       [function () {}, function () {}, false]
     ];
+
     cases.forEach(function (item, i) {
       equal(compare(item[0], item[1]), item[2], label + ' case ' + i);
     });
@@ -122,6 +133,7 @@ function exercise(api, label) {
     const numeric = function (a, b) {
       return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) === 1 : undefined;
     };
+
     equal(api.isEqual.custom(Buffer.from([1]), Buffer.from([2]), numeric, options), true);
     equal(api.isEqual.custom(Buffer.from([1]), Buffer.from([1]), numeric, options), false);
     equal(api.isEqual.create(numeric, options)(Buffer.from([1]), Buffer.from([2])), true);
@@ -129,20 +141,24 @@ function exercise(api, label) {
     function A() {
       this.id = 1;
     }
+
     function B() {
       this.id = 1;
     }
+
     equal(compare(new A(), new B()), loose);
     equal(compare(Object.assign(Object.create(null), { id: 1 }), Object.assign(Object.create(null), { id: 1 })), true);
     const symbol = Symbol('hidden');
     const left = { [symbol]: 1 },
       right = { [symbol]: 1 };
+
     equal(compare(left, right), true);
     Object.defineProperty(left, 'secret', { value: 1 });
     Object.defineProperty(right, 'secret', { value: 2 });
     equal(compare(left, right), false);
     const cycleA = { id: 1 },
       cycleB = { id: 1 };
+
     cycleA.self = cycleA;
     cycleB.self = cycleB;
     equal(compare(cycleA, cycleB), true);
@@ -150,11 +166,13 @@ function exercise(api, label) {
     equal(compare(cycleA, cycleB), false);
     const setA = new Set(),
       setB = new Set();
+
     setA.add(setA);
     setB.add(setB);
     equal(compare(setA, setB), true);
     const mapA = new Map(),
       mapB = new Map();
+
     mapA.set(mapA, 1);
     mapB.set(mapB, 1);
     equal(compare(mapA, mapB), true);
@@ -162,6 +180,7 @@ function exercise(api, label) {
     equal(compare(mapA, mapB), false);
     const bytesA = new Uint8Array(69),
       bytesB = new Uint8Array(69);
+
     equal(compare(bytesA.buffer, bytesB.buffer), true);
     bytesB[68] = 1;
     equal(compare(bytesA.buffer, bytesB.buffer), false);
@@ -207,6 +226,7 @@ function exercise(api, label) {
       );
     }, TypeError);
     const error = new Error('getter');
+
     throws(
       function () {
         compare(
@@ -229,15 +249,18 @@ function exercise(api, label) {
         equal(compare(new BigInt64Array([BigInt(1)]), new BigInt64Array([BigInt(1)])), true);
       }
     }
+
     if (typeof SharedArrayBuffer !== 'undefined') {
       equal(compare(new SharedArrayBuffer(3), new SharedArrayBuffer(3)), true);
     }
+
     for (let bits = 0; bits < 512; bits++) {
       const matrix = Array.from({ length: 3 }, function (_, i) {
         return Array.from({ length: 3 }, function (_, j) {
           return !!(bits & (1 << (i * 3 + j)));
         });
       });
+
       class Value {
         constructor(side, index) {
           this.side = side;
@@ -257,6 +280,7 @@ function exercise(api, label) {
         return new Value('right', i);
       });
       const expected = perfect(matrix, 0, []);
+
       equal(compare(new Set(a), new Set(b)), expected, 'matching ' + bits);
       equal(
         compare(
@@ -296,10 +320,12 @@ function exercise(api, label) {
   );
   const options = { mode: 'loose' };
   const custom = api.isEqual.create(function () {}, options);
+
   options.mode = 'strict';
   equal(custom(1, '1'), true);
   const a = { x: 1 },
     b = { x: 1 };
+
   equal(custom(a, b), true);
   b.x = 2;
   equal(custom(a, b), false);
@@ -315,24 +341,30 @@ function exercise(api, label) {
     api.isEqual.create(function () {}, { unknown: true });
   }, TypeError);
 }
+
 exercise(require(entry), 'CommonJS');
 for (const name of ['go-equality.js', 'go-equality.min.js']) {
   // Resolve advertised package subpaths, including on Node versions without export maps.
   exercise(require(entry + '/dist/' + name), name + ' CommonJS');
   const source = fs.readFileSync(path.join(packageRoot, 'dist', name), 'utf8');
+
   for (const format of ['global', 'amd']) {
     const sandbox = { Buffer: Buffer };
     let api;
+
     if (format === 'amd') {
       sandbox.define = function (_, factory) {
         api = factory();
       };
+
       sandbox.define.amd = {};
     }
+
     vm.runInNewContext(source, sandbox, { filename: name });
     exercise(format === 'amd' ? api : sandbox.goEquality, name + ' ' + format);
   }
 }
+
 console.log(
   JSON.stringify({
     node: process.version,

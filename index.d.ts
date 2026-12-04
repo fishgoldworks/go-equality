@@ -3,6 +3,7 @@
  * comparison rules. Its `boolean` result does not narrow their TypeScript types.
  */
 export type EqualityComparator = (value: unknown, other: unknown) => boolean;
+
 /**
  * A callback that supplies a custom equality rule for a pair of values.
  *
@@ -20,17 +21,20 @@ export type EqualityComparator = (value: unknown, other: unknown) => boolean;
  * @see https://github.com/fishgoldworks/go-equality/blob/master/docs/API.md#caller-customisers
  */
 export type EqualityCustomizer = (this: undefined, value: unknown, other: unknown) => boolean | undefined;
+
 /**
  * Selects standard comparison rules. Default mode compares wrappers by their
  * primitive values; strict mode preserves them; loose mode also allows primitive
  * conversions and different ordinary-object constructors.
  */
 export type EqualityMode = 'default' | 'strict' | 'loose';
+
 /** Configures the standard comparison used when a customiser leaves a pair undecided. */
 export interface EqualityOptions {
   /** Used when the callback returns `undefined`. Omitted or `undefined` selects `'default'`. */
   readonly mode?: EqualityMode | undefined;
 }
+
 /** A deep-comparison function with strict, loose and custom comparison methods. */
 export interface EqualityFunction {
   /**
@@ -51,6 +55,7 @@ export interface EqualityFunction {
    * @see https://github.com/fishgoldworks/go-equality/blob/master/docs/API.md#isequalvalue-other
    */
   (value: unknown, other: unknown): boolean;
+
   /**
    * Checks whether two values are deeply equal, preserving primitive types and
    * distinguishing wrapper objects from primitive values.
@@ -59,6 +64,7 @@ export interface EqualityFunction {
    * @see https://github.com/fishgoldworks/go-equality/blob/master/docs/API.md#isequalstrictvalue-other
    */
   readonly strict: typeof isStrictEqual;
+
   /**
    * Checks whether two values are deeply equal, allowing primitive conversions
    * such as `1` matching `'1'`.
@@ -67,6 +73,7 @@ export interface EqualityFunction {
    * @see https://github.com/fishgoldworks/go-equality/blob/master/docs/API.md#isequalloosevalue-other
    */
   readonly loose: typeof isLooseEqual;
+
   /**
    * Checks whether two values are deeply equal, using your callback to customise
    * individual comparisons.
@@ -93,6 +100,7 @@ export interface EqualityFunction {
     customizer: EqualityCustomizer,
     options?: EqualityOptions
   ) => boolean;
+
   /**
    * Creates a reusable function for deep comparison using your callback and a saved
    * fallback mode.
@@ -112,8 +120,10 @@ export interface EqualityFunction {
    */
   readonly create: (customizer: EqualityCustomizer, options?: EqualityOptions) => EqualityComparator;
 }
+
 /** Checks whether two values are deeply equal. Callable documentation is on `EqualityFunction`. */
 export const isEqual: EqualityFunction;
+
 /**
  * Checks whether two values are deeply equal, allowing primitive conversions
  * such as `1` matching `'1'`.
@@ -130,6 +140,7 @@ export const isEqual: EqualityFunction;
  * @see https://github.com/fishgoldworks/go-equality/blob/master/docs/API.md#isequalloosevalue-other
  */
 export function isLooseEqual(value: unknown, other: unknown): boolean;
+
 /**
  * Checks whether two values are deeply equal, preserving primitive types and
  * distinguishing wrapper objects from primitive values.

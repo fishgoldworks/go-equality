@@ -4,21 +4,27 @@
 // fresh per-call bookkeeping; the fixture graphs themselves remain unchanged.
 function chain(depth, value = 1) {
   let root = { value };
+
   for (let i = 0; i < depth; i++) {
     root = { next: root };
   }
+
   return root;
 }
+
 function cycle(size, change = false) {
   const nodes = Array.from({ length: size }, (_, i) => ({ value: i }));
+
   nodes.forEach((node, i) => {
     node.next = nodes[(i + 1) % size];
   });
   if (change) {
     nodes[size - 1].value = -1;
   }
+
   return nodes[0];
 }
+
 const cases = [
   ['primitive equal', () => [123, 123]],
   ['primitive unequal', () => [123, 456, false]],
@@ -26,6 +32,7 @@ const cases = [
     'same reference',
     () => {
       const a = { x: 1 };
+
       return [a, a];
     }
   ],
@@ -54,6 +61,7 @@ const cases = [
         user: { name: 'Ada', active: true },
         items: Array.from({ length: 10 }, (_, i) => ({ id: i, tags: ['a', 'b'], value: i * 2 }))
       };
+
       return [a, structuredClone(a)];
     }
   ],
@@ -148,4 +156,5 @@ const cases = [
     'isStrictEqual'
   ]
 ];
+
 module.exports = cases.map(([name, make, method = 'isEqual']) => ({ name, make, method }));

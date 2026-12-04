@@ -1,4 +1,5 @@
 'use strict';
+
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const packageRoot = path.join(root, 'package');
@@ -9,6 +10,7 @@ const functionNames = Object.entries(require('../index'))
 const functionFiles = functionNames.flatMap((name) =>
   ['.js', '.mjs', '.d.ts', '.d.cts', '.d.mts'].map((extension) => name + extension)
 );
+
 function functionTarget(name) {
   return [
     {
@@ -19,8 +21,10 @@ function functionTarget(name) {
     './' + name + '.js'
   ];
 }
+
 function writeFunctionEntries(directory) {
   const fs = require('node:fs');
+
   for (const name of functionNames) {
     fs.writeFileSync(
       path.join(directory, name + '.js'),
@@ -28,20 +32,35 @@ function writeFunctionEntries(directory) {
     );
     const esm =
       'import ' + name + " from './" + name + ".js';\nexport { " + name + ' };\nexport default ' + name + ';\n';
+
     fs.writeFileSync(path.join(directory, name + '.mjs'), esm);
     const commonTypes = 'declare const ' + name + ": typeof import('./index')." + name + ';\nexport = ' + name + ';\n';
+
     for (const extension of ['.d.ts', '.d.cts']) {
       fs.writeFileSync(path.join(directory, name + extension), commonTypes);
     }
+
     const esmTypes =
       'import { ' + name + " } from './index.js';\nexport { " + name + ' };\nexport default ' + name + ';\n';
+
     fs.writeFileSync(path.join(directory, name + '.d.mts'), esmTypes);
   }
 }
-const consumerFiles = ['index.js', 'index.d.ts', 'README.md', 'docs/API.md', 'LICENSE.md', 'CHANGELOG.md'];
+
+const consumerFiles = [
+  'index.js',
+  'index.d.ts',
+  'README.md',
+  'docs/API.md',
+  'docs/migration.md',
+  'LICENSE.md',
+  'CHANGELOG.md'
+];
+
 function consumerManifest() {
   const metadata = require('../package.json');
   const manifest = {};
+
   for (const field of [
     'name',
     'version',
@@ -66,10 +85,13 @@ function consumerManifest() {
       manifest[field] = metadata[field];
     }
   }
+
   Object.assign(manifest, {
     engines: consumerEngines,
     main: 'index.js',
     types: 'index.d.ts',
+    unpkg: './dist/go-equality.min.js',
+    jsdelivr: './dist/go-equality.min.js',
     sideEffects: ['./dist/go-equality.js', './dist/go-equality.min.js'],
     files: [
       'index.js',
@@ -77,10 +99,12 @@ function consumerManifest() {
       ...functionFiles,
       'src/*.js',
       'dist/go-equality.js',
+      'dist/go-equality.js.map',
       'dist/go-equality.min.js',
       'dist/go-equality.min.js.map',
       'README.md',
       'docs/API.md',
+      'docs/migration.md',
       'LICENSE.md',
       'CHANGELOG.md'
     ],
@@ -126,10 +150,12 @@ function consumerManifest() {
     'peerDependencies',
     'peerDependenciesMeta'
   ];
+
   return Object.fromEntries(
     [...fields, 'os', 'cpu'].filter((field) => manifest[field] !== undefined).map((field) => [field, manifest[field]])
   );
 }
+
 module.exports = {
   consumerEngines,
   root,

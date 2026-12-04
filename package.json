@@ -1,11 +1,13 @@
 {
   "name": "go-equality",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Check whether two JavaScript values are equal.",
   "license": "MIT",
-  "author": "Michael Ko",
-  "email": "koyote130708@gmail.com",
+  "author": {
+    "name": "fishgoldworks",
+    "url": "https://github.com/fishgoldworks"
+  },
   "keywords": [
     "equal",
     "deep equal",
@@ -32,21 +34,22 @@
     "pack:package": "node scripts/pack-package.js",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
-    "format": "prettier . --write",
+    "format": "node scripts/format.mjs",
     "format:check": "prettier . --check",
     "test": "node scripts/test.js",
-    "test:docs": "node scripts/docs.js --check && node --test scripts/test-docs.js",
+    "test:docs": "node scripts/docs.js --check && node --test test/docs/*.test.js",
     "test:types": "node scripts/test-types.js",
-    "test:build": "node --test scripts/test-build.js",
-    "test:tooling": "node --test scripts/test-tooling.js",
+    "test:build": "node --test test/build/*.test.js",
+    "test:tooling": "node --test test/tooling/*.test.js test/tooling/*.test.mjs",
     "test:artifacts": "node scripts/test-artifacts.js",
     "test:loaders": "node scripts/test-loaders.js",
+    "test:runtime": "node scripts/test-runtime.js",
     "test:package": "node scripts/test-package.js",
-    "test:release": "node --test scripts/test-release.js",
+    "test:release": "node --test test/release/*.test.js",
     "test:browser": "python scripts/test-browser.py",
     "test:memory": "node scripts/test-memory.js",
     "test:stress": "node scripts/stress.js",
-    "coverage": "npm test -- --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"**/temp/**\" --test-coverage-exclude=\"**/.tmp/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100",
+    "coverage": "node scripts/test.js --coverage",
     "verify": "node scripts/verify.js",
     "verify:all": "node scripts/verify.js --browser",
     "benchmark": "node scripts/benchmark.js",
@@ -57,13 +60,16 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@jridgewell/source-map": "0.3.11",
+    "@stylistic/eslint-plugin": "5.10.0",
     "acorn": "8.15.0",
     "eslint": "10.11.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-import-resolver-typescript": "4.4.5",
     "eslint-plugin-import-x": "4.17.1",
+    "eslint-plugin-jsdoc": "63.3.3",
     "eslint-plugin-no-only-tests": "3.4.0",
-    "globals": "17.12.0",
+    "globals": "16.5.0",
     "prettier": "3.9.6",
     "terser": "5.51.2",
     "typescript": "5.8.3",
@@ -71,5 +77,8 @@
   },
   "overrides": {
     "minimatch@<11.0.1": "11.0.4"
+  },
+  "allowScripts": {
+    "unrs-resolver": false
   }
 }

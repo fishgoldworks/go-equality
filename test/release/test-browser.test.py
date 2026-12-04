@@ -23,7 +23,7 @@ class ReportInputTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         (self.root / "scripts").mkdir()
         self.harness = self.root / "scripts/test-browser.py"
-        source_root = Path(__file__).resolve().parent.parent
+        source_root = Path(__file__).resolve().parents[2]
         shutil.copy2(source_root / "scripts/test-browser.py", self.harness)
         shutil.copy2(source_root / "scripts/browser-examples.js", self.root / "scripts/browser-examples.js")
         (self.root / "test/helpers").mkdir(parents=True)

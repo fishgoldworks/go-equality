@@ -28,6 +28,7 @@ module.exports = isEqual;
 
 // These aliases can be destructured and called without an object bound as this.
 const { custom, create } = require('./customEquality');
+
 Object.defineProperties(module.exports, {
   strict: { value: require('./isStrictEqual') },
   loose: { value: require('./isLooseEqual') },

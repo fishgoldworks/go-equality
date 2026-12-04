@@ -1,4 +1,5 @@
 'use strict';
+
 // Compare the cost of standard, immediate custom and reusable custom calls.
 // Create inputs and comparators before timing; the callback always returns undefined.
 const assert = require('node:assert/strict');
@@ -35,6 +36,7 @@ const cases = [
         assignee: { type: 'user', id: 'user-42', displayName: 'Alex Kim' },
         labels: ['frontend', 'bug']
       };
+
       return [task, structuredClone(task)];
     }
   ],
@@ -51,38 +53,51 @@ const cases = [
   ],
   ['typed array, 1024', () => [new Float64Array(1024), new Float64Array(1024)]]
 ];
+
 function batch(compare, a, b, count) {
   let equal = 0;
   const start = performance.now();
+
   for (let i = 0; i < count; i++) {
     if (compare(a, b)) {
       equal++;
     }
   }
+
   const elapsed = performance.now() - start;
+
   assert.equal(equal, count);
+
   return elapsed;
 }
+
 const results = [];
+
 for (const [name, make] of cases) {
   const [a, b] = make();
   const runs = variants.map(([label, compare]) => ({ label, compare, count: 1, samplesNs: [] }));
+
   for (const r of runs) {
     assert.equal(r.compare(a, b), true, name + ' / ' + r.label);
     for (let i = 0; i < 6; i++) {
       const ms = batch(r.compare, a, b, r.count);
+
       r.count = Math.max(1, Math.min(1000000, Math.ceil((r.count * 10) / Math.max(ms, 0.01))));
     }
   }
+
   for (let sample = 0; sample < 9; sample++) {
     for (let i = 0; i < runs.length; i++) {
       const r = runs[(sample + i) % runs.length];
+
       if (global.gc) {
         global.gc();
       }
+
       r.samplesNs.push((batch(r.compare, a, b, r.count) * 1e6) / r.count);
     }
   }
+
   results.push({
     name,
     variants: Object.fromEntries(
@@ -97,6 +112,7 @@ for (const [name, make] of cases) {
     )
   });
 }
+
 const report = {
   version: require('../package.json').version,
   node: process.version,
@@ -108,7 +124,9 @@ const report = {
   results
 };
 const output = JSON.stringify(report, null, 2) + '\n';
+
 if (reportFile) {
   fs.writeFileSync(benchmarkOutput(reportFile, [library]), output);
 }
+
 process.stdout.write(output);

@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -8,6 +9,7 @@ const { spawnSync } = require('node:child_process');
 if (process.env.EQUALITY_WITHOUT_BUFFER) {
   globalThis.Buffer = undefined;
 }
+
 const api = require('./helpers/api');
 const routes = [
   ['isEqual', api.isEqual],
@@ -37,17 +39,21 @@ for (const [name, compare] of routes) {
           if (behaviour === 'accept') {
             return true;
           }
+
           if (behaviour === 'veto') {
             return false;
           }
+
           if (behaviour === 'throw') {
             throw sentinel;
           }
+
           return 'invalid';
         }
       };
       const a = new ApplicationBuffer([1]);
       const b = new ApplicationBuffer([behaviour === 'accept' ? 2 : 1]);
+
       for (const [left, right] of [
         [a, b],
         [b, a]
@@ -65,6 +71,7 @@ for (const [name, compare] of routes) {
       }
     });
   }
+
   test(name + ': ordinary byte arrays do not need a Buffer global', () => {
     assert.equal(compare(new Uint8Array([1]), new Uint8Array([1])), true);
     assert.equal(compare(new Uint8Array([1]), new Uint8Array([2])), false);
@@ -78,6 +85,7 @@ if (!process.env.EQUALITY_WITHOUT_BUFFER) {
       timeout: 30000,
       env: { ...process.env, EQUALITY_WITHOUT_BUFFER: '1' }
     });
+
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });

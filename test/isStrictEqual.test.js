@@ -14,7 +14,7 @@ const assert = {
   isFalse: (value) => strictAssert.equal(value, false)
 };
 const isStrictEqual = require('./helpers/api').isStrictEqual;
-const data = require('./data/test-data');
+const data = require('./fixtures/test-data');
 
 suite('#isStrictEqual', function () {
   // ---------------------------------------------------------------------
@@ -108,6 +108,7 @@ suite('#isStrictEqual', function () {
 
   test('returns true for strictly equal object references', function () {
     const obj = {};
+
     assert.isTrue(isStrictEqual(obj, obj));
     assert.isTrue(isStrictEqual(data.fn1, data.fn1));
   });
@@ -169,12 +170,14 @@ suite('#isStrictEqual', function () {
   test('treats arguments objects with same contents as strictly equal', function () {
     const a1 = getArgs(1, 2, 3);
     const a2 = getArgs(1, 2, 3);
+
     assert.isTrue(isStrictEqual(a1, a2));
   });
 
   test('treats arguments objects with different contents as not equal', function () {
     const a1 = getArgs(1, 2, 3);
     const a2 = getArgs(1, 2);
+
     assert.isFalse(isStrictEqual(a1, a2));
   });
 
@@ -185,12 +188,14 @@ suite('#isStrictEqual', function () {
   test('returns true for equal Date values', function () {
     const d1 = new Date('2020-01-01T00:00:00.000Z');
     const d2 = new Date('2020-01-01T00:00:00.000Z');
+
     assert.isTrue(isStrictEqual(d1, d2));
   });
 
   test('returns false for non-equal Date values', function () {
     const d1 = new Date('2020-01-01T00:00:00.000Z');
     const d2 = new Date('2020-01-02T00:00:00.000Z');
+
     assert.isFalse(isStrictEqual(d1, d2));
   });
 
@@ -201,6 +206,7 @@ suite('#isStrictEqual', function () {
   test('returns true for equal RegExp values', function () {
     const r1 = /abc/gi;
     const r2 = new RegExp('abc', 'gi');
+
     assert.isTrue(isStrictEqual(r1, r2));
   });
 
@@ -219,15 +225,18 @@ suite('#isStrictEqual', function () {
     }
 
     const m1 = new Map();
+
     m1.set('a', 1);
     m1.set('b', 2);
 
     const m2 = new Map();
+
     m2.set('a', 1);
     m2.set('b', 2);
 
     // insertion order shouldn't matter
     const m3 = new Map();
+
     m3.set('b', 2);
     m3.set('a', 1);
 
@@ -421,6 +430,7 @@ suite('#isStrictEqual', function () {
     if (typeof Map !== 'undefined') {
       assert.isFalse(isStrictEqual(new Map(), {}));
     }
+
     if (typeof Set !== 'undefined') {
       assert.isFalse(isStrictEqual(new Set(), []));
     }

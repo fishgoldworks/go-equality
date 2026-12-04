@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -21,6 +22,7 @@ const instrument = require('./helpers/instrumentExample');
 for (const { file, index, code } of examples) {
   test(file + ' executable JavaScript block ' + (index + 1), () => {
     const { source, assertions } = instrument(code);
+
     assert.ok(assertions > 0, 'Each example must state at least one checked result');
     vm.runInNewContext(
       bindImports(source),
@@ -50,21 +52,27 @@ test('README links every public function to the full API documentation', () => {
   ]) {
     assert.ok(reference.includes('\n' + heading + '\n'), 'Missing reference section: ' + heading);
   }
+
   assert.match(reference, /^## Equality$/m);
   assert.doesNotMatch(readme, /^#### isEqual/m);
   assert.match(readme, /^\|\s+API\s+\|\s+Description\s+\|\s+Returns\s+\|$/m);
   const summary = readme.split('## API summary\n')[1].split('## Behaviour\n')[0];
+
   for (const name of documented) {
     assert.ok(summary.includes('[`' + name + '('), name + ' must have a linked summary row');
     const row = summary.split('\n').find((line) => line.includes('[`' + name + '('));
+
     assert.match(row, /\]\(docs\/API\.md#/);
   }
+
   for (const [alias, canonical] of Object.entries(aliases)) {
     const anchor = canonical.replace('.', '').toLowerCase() + 'value-other';
+
     assert.ok(summary.includes('[`' + alias + '`](docs/API.md#' + anchor + ')'));
     assert.ok(reference.includes('Also exported as [`' + alias + '`](#' + anchor + ').'));
     assert.doesNotMatch(reference, new RegExp('^### `' + alias + '\\(', 'm'));
   }
+
   assert.match(readme, /docs-100%25-brightgreen/);
   assert.match(readme, /^## Further reading$/m);
   assert.match(readme, /^## Licence$/m);
@@ -73,12 +81,14 @@ test('README links every public function to the full API documentation', () => {
     const section = reference.match(
       new RegExp('^### `' + escapedName + '\\([^\\n]*\\)`\\n([\\s\\S]*?)(?=^#{1,3} |$(?![\\s\\S]))', 'm')
     );
+
     assert.ok(section, name + ' must have a signature heading and function reference');
     assert.match(section[1], /^\*\*Parameters\*\*$/m);
     if (name !== 'isEqual.create') {
       assert.match(section[1], /^\|\s+`value`\s+\|\s+`unknown`\s+\|/m);
       assert.match(section[1], /^\|\s+`other`\s+\|\s+`unknown`\s+\|/m);
     }
+
     if (name === 'isEqual.custom' || name === 'isEqual.create') {
       assert.match(section[1], /^\|\s+`customizer`\s+\|\s+\[`EqualityCustomizer`\]\(#equalitycustomizer\)\s+\|/m);
       assert.match(
@@ -86,6 +96,7 @@ test('README links every public function to the full API documentation', () => {
         /^\|\s+`options\?`\s+\|\s+\[`EqualityOptions`\]\(#equalityoptions\)\s+\|\s+`undefined`\s+\|/m
       );
     }
+
     assert.match(section[1], /^\*\*Examples\*\*$/m);
     assert.match(
       section[1],
@@ -102,9 +113,11 @@ test('README links every public function to the full API documentation', () => {
 test('Documentation assertion count and release metadata are consistent', () => {
   assert.ok(examples.length >= 32);
   const assertions = examples.reduce((sum, { code }) => sum + instrument(code).assertions, 0);
+
   assert.ok(assertions >= 130, 'Do not silently stop executing documented examples');
   const pkg = require('../package.json');
   const lock = require('../package-lock.json');
+
   assert.match(
     readme,
     new RegExp(
@@ -129,8 +142,10 @@ test('the full reference inventories each exported TypeScript type', () => {
   const declarations = fs.readFileSync(path.join(root, 'index.d.ts'), 'utf8');
   const exported = [...declarations.matchAll(/^export (?:type|interface) (\w+)/gm)].map((match) => match[1]);
   const section = reference.split('## TypeScript types\n')[1]?.split('\n## ')[0];
+
   assert.ok(section, 'Document the type-only exports in the full API reference.');
   const entries = [...section.matchAll(/^### `(\w+)`$/gm)].map((match) => match[1]);
+
   assert.deepEqual(entries.sort(), exported.sort(), 'Every exported type must have exactly one reference heading.');
   assert.match(readme, /\]\(docs\/API\.md#typescript-types\)/);
 });
@@ -146,13 +161,16 @@ test('editor tooltip reference links target current API anchors', () => {
   ];
   const referenceLink =
     /@see https:\/\/github\.com\/fishgoldworks\/go-equality\/blob\/master\/docs\/API\.md#([^\s*]+)/g;
+
   for (const file of publicFiles) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     const matches = [...text.matchAll(referenceLink)];
+
     assert.ok(matches.length > 0, file + ': public tooltips must link to the full reference.');
     for (const [, fragment] of matches) {
       links.push('[' + file + '](docs/API.md#' + fragment + ')');
     }
   }
+
   checkLinks(root, { 'README.md': links.join('\n') });
 });

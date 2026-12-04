@@ -6,8 +6,8 @@ node_modules/
 /package/
 
 # Build staging and temporary files
-/.go-equality-build-*/
 .tmp/
+/.go-equality-build-*/
 temp/
 
 # Coverage and local test results

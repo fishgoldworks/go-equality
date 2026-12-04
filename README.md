@@ -7,7 +7,7 @@
 [![Source line coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](#development)
 [![Documentation](https://img.shields.io/badge/docs-100%25-brightgreen.svg)](docs/API.md)
 
-- **Version:** [2.1.0](CHANGELOG.md)
+- **Version:** [2.2.0](CHANGELOG.md)
 - **Licence:** [MIT](LICENSE.md)
 
 Use [`isEqual(value, other)`](docs/API.md#isequalvalue-other) to compare primitives and the nested contents of arrays and supported objects. Separate instances can compare equal even when they do not share a reference. Choose [`isEqual.strict()`](docs/API.md#isequalstrictvalue-other) or [`isEqual.loose()`](docs/API.md#isequalloosevalue-other) to control how type differences are handled.
@@ -24,6 +24,7 @@ No runtime dependencies. TypeScript declarations included.
 
 - [Installation](#installation)
 - [Usage](#usage)
+- [Common tasks](#common-tasks)
 - [API summary](#api-summary)
 - [Behaviour](#behaviour)
 - [TypeScript](#typescript)
@@ -69,12 +70,12 @@ For host `Buffer` values passed into a Node VM or sandbox, follow the [Buffer se
 ```javascript
 import { isEqual } from 'go-equality';
 
-isEqual({ user: { id: 1 } }, { user: { id: 1 } });   // => true
-isEqual({ user: { id: 1 } }, { user: { id: 2 } });   // => false
+isEqual({ items: [1] }, { items: [1] });   // => true
+isEqual({ items: [1] }, { items: [2] });   // => false
 
-isEqual(1, '1');                                     // => false
-isEqual.strict(1, '1');                              // => false
-isEqual.loose(1, '1');                               // => true
+isEqual(1, '1');                           // => false
+isEqual.strict(1, '1');                    // => false
+isEqual.loose(1, '1');                     // => true
 ```
 
 ### CommonJS
@@ -83,12 +84,12 @@ isEqual.loose(1, '1');                               // => true
 ```javascript
 const { isEqual } = require('go-equality');
 
-isEqual({ user: { id: 1 } }, { user: { id: 1 } });   // => true
-isEqual({ user: { id: 1 } }, { user: { id: 2 } });   // => false
+isEqual({ items: [1] }, { items: [1] });   // => true
+isEqual({ items: [1] }, { items: [2] });   // => false
 
-isEqual(1, '1');                                     // => false
-isEqual.strict(1, '1');                              // => false
-isEqual.loose(1, '1');                               // => true
+isEqual(1, '1');                           // => false
+isEqual.strict(1, '1');                    // => false
+isEqual.loose(1, '1');                     // => true
 ```
 
 ### Function subpaths
@@ -114,27 +115,94 @@ Internal `src/` paths remain private.
 
 Load Go Equality from jsDelivr or host a bundle yourself:
 
-- [Minified bundle](https://cdn.jsdelivr.net/npm/go-equality@2.1.0/dist/go-equality.min.js)
-- [Readable bundle](https://cdn.jsdelivr.net/npm/go-equality@2.1.0/dist/go-equality.js)
+- [Minified bundle](https://cdn.jsdelivr.net/npm/go-equality@2.2.0/dist/go-equality.min.js)
+- [Readable bundle](https://cdn.jsdelivr.net/npm/go-equality@2.2.0/dist/go-equality.js)
 
 The bundle exposes `goEquality`:
 
 <!-- prettier-ignore -->
 ```html
-<script src="https://cdn.jsdelivr.net/npm/go-equality@2.1.0/dist/go-equality.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/go-equality@2.2.0/dist/go-equality.min.js"></script>
 <script>
   const { isEqual } = goEquality;
 
-  isEqual({ user: { id: 1 } }, { user: { id: 1 } });   // => true
-  isEqual({ user: { id: 1 } }, { user: { id: 2 } });   // => false
+  isEqual({ items: [1] }, { items: [1] });   // => true
+  isEqual({ items: [1] }, { items: [2] });   // => false
 
-  isEqual(1, '1');                                     // => false
-  isEqual.strict(1, '1');                              // => false
-  isEqual.loose(1, '1');                               // => true
+  isEqual(1, '1');                           // => false
+  isEqual.strict(1, '1');                    // => false
+  isEqual.loose(1, '1');                     // => true
 </script>
 ```
 
-Both bundles are included under `dist/` in the npm package and support CommonJS and AMD loaders. The minified bundle includes a source map to the readable bundle.
+Both bundles are included under `dist/` in the npm package and support CommonJS and AMD loaders. Each has a source map to the original modules.
+
+## Common tasks
+
+<!-- prettier-ignore -->
+| Task | API |
+| --- | --- |
+| [Compare using different modes](#compare-using-different-modes) | [`isEqual`](docs/API.md#isequalvalue-other), [`isEqual.strict`](docs/API.md#isequalstrictvalue-other), [`isEqual.loose`](docs/API.md#isequalloosevalue-other) |
+| [Custom equality](#custom-equality) | [`isEqual.custom`](docs/API.md#isequalcustomvalue-other-customizer-options), [`isEqual.create`](docs/API.md#isequalcreatecustomizer-options) |
+
+### Compare using different modes
+
+Use the imported [`isEqual`](docs/API.md#isequalvalue-other) function to choose how primitive values and wrappers compare.
+
+<!-- prettier-ignore -->
+```javascript
+isEqual(new Number(1), 1);                     // => true
+isEqual.strict(new Number(1), 1);              // => false
+isEqual.strict(new Number(1), new Number(1));  // => true
+isEqual.loose(1, '1');                         // => true
+```
+
+### Custom equality
+
+Use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) to compare values with your own rule, or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to save the rule for repeated comparisons. The callback, called a **customiser**, can handle particular values and leave others to standard comparison.
+
+Compare text without regard to letter case and require the counts to match.
+
+<!-- prettier-ignore -->
+```javascript
+import { isEqual } from 'go-equality';
+
+function ignoreCase(left, right) {
+  if (typeof left === 'string' && typeof right === 'string') {
+    return left.toLowerCase() === right.toLowerCase();
+  }
+
+  return undefined;
+}
+
+const saved = { text: 'Hello', count: 1 };
+const current = { text: 'hello', count: 1 };
+const changed = { text: 'hello', count: 2 };
+const sameEntry = isEqual.create(ignoreCase);
+
+isEqual(saved, current);                     // => false
+isEqual.custom(saved, current, ignoreCase);  // => true
+sameEntry(saved, current);                   // => true
+sameEntry(saved, changed);                   // => false
+```
+
+| Customiser result | Effect on the current pair                                        |
+| ----------------- | ----------------------------------------------------------------- |
+| `true`            | Treat the pair as equal without comparing its nested values.      |
+| `false`           | Treat the pair as unequal; do not use standard comparison for it. |
+| `undefined`       | Continue with the selected standard comparison mode.              |
+
+- The customiser runs before standard comparison and object `equals()` methods.
+- Return `true`, `false` or `undefined` synchronously, and leave the inputs unchanged.
+- Give a consistent answer for the same pair during one comparison.
+- The customiser may run multiple times during one comparison. Each result applies to the current pair of values.
+- It is not guaranteed to receive every nested value and receives no property name or path. Do not rely on the number or order of calls.
+
+The rule applies to every string pair it receives. Use a separate comparison function when rules differ by field.
+
+Pass `{ mode: 'strict' }` or `{ mode: 'loose' }` as the options argument to [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to choose the standard rules used when the callback returns `undefined`. The default is `'default'`.
+
+See [custom equality](docs/API.md#custom-equality) for callback validation and how custom rules interact with object `equals()` methods.
 
 ## API summary
 
@@ -169,13 +237,7 @@ A **primitive wrapper** is an object containing a primitive value. For example, 
 | Primitive wrappers           | Unboxed                                              | Preserved                                                        | Unboxed                                                       |
 | Ordinary object constructors | Must match                                           | Must match                                                       | Ignored                                                       |
 
-<!-- prettier-ignore -->
-```javascript
-isEqual(new Number(1), 1);                     // => true
-isEqual.strict(new Number(1), 1);              // => false
-isEqual.strict(new Number(1), new Number(1));  // => true
-isEqual.loose(1, '1');                         // => true
-```
+See [Compare using different modes](#compare-using-different-modes) for executable examples.
 
 In every mode, `NaN` equals `NaN`, and positive and negative zero are equal. Loose mode does not convert arbitrary objects to primitives.
 
@@ -209,53 +271,6 @@ Each `Map` entry or `Set` member must match a separate entry or member in the ot
 **Compared by reference only:** `Promise`, `WeakMap`, `WeakSet`, functions and other unsupported values normally require the same reference. A custom equality rule can change this behaviour.
 
 Circular references are supported. A shared child object can match separate child objects with the same contents. See the [supported-type tables](docs/API.md#supported-types) for the complete rules and [runtime support](#runtime-support) for optional native features.
-
-### Custom equality
-
-Use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) to compare values with your own rule, or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to save the rule for repeated comparisons. The callback, called a **customiser**, can handle particular values and leave others to standard comparison.
-
-Ignore letter case when comparing strings; compare booleans normally:
-
-<!-- prettier-ignore -->
-```javascript
-import { isEqual } from 'go-equality';
-
-function ignoreCase(left, right) {
-  if (typeof left === 'string' && typeof right === 'string') {
-    return left.toLowerCase() === right.toLowerCase();
-  }
-
-  return undefined;
-}
-
-const saved = { search: 'Laptop', inStockOnly: true };
-const current = { search: 'laptop', inStockOnly: true };
-const changed = { search: 'laptop', inStockOnly: false };
-const sameFilters = isEqual.create(ignoreCase);
-
-isEqual(saved, current);                     // => false
-isEqual.custom(saved, current, ignoreCase);  // => true
-sameFilters(saved, current);                 // => true
-sameFilters(saved, changed);                 // => false
-```
-
-| Customiser result | Effect on the current pair                                        |
-| ----------------- | ----------------------------------------------------------------- |
-| `true`            | Treat the pair as equal without comparing its nested values.      |
-| `false`           | Treat the pair as unequal; do not use standard comparison for it. |
-| `undefined`       | Continue with the selected standard comparison mode.              |
-
-- The customiser runs before standard comparison and object `equals()` methods.
-- Return `true`, `false` or `undefined` synchronously, and leave the inputs unchanged.
-- Give a consistent answer for the same pair during one comparison.
-- The customiser may run multiple times during one comparison. Each result applies to the current pair of values.
-- It is not guaranteed to receive every nested value and receives no property name or path. Do not rely on the number or order of calls.
-
-The example's rule applies to every string pair it receives. Use a separate comparison function when rules differ by field.
-
-Pass `{ mode: 'strict' }` or `{ mode: 'loose' }` as the options argument to [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to choose the standard rules used when the callback returns `undefined`. The default is `'default'`.
-
-See [custom equality](docs/API.md#custom-equality) for callback validation and how custom rules interact with object `equals()` methods.
 
 ### Errors and supported inputs
 
@@ -295,16 +310,17 @@ The library does not change inputs or cache comparison results between calls. Se
 
 ## Migration
 
-When upgrading from 1.0.4:
+Key changes when upgrading from 1.0.4 to version 2:
 
-- **Imports:** Import [`isEqual`](docs/API.md#isequalvalue-other), [`isLooseEqual`](docs/API.md#isequalloosevalue-other) and [`isStrictEqual`](docs/API.md#isequalstrictvalue-other) from `go-equality`. Replace imports from internal `src/` paths; those paths are no longer public. Existing root calls remain supported.
-- **Browser global:** Replace `Equality` with `goEquality`, for example `const { isEqual } = goEquality;`.
-- **Instance hooks:** Make custom instance `equals()` methods return `true` or `false`. Either method can reject the comparison, and both must accept it to bypass the normal structural checks. For a partial rule that delegates to the library, use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) and return `undefined` when your rule does not apply.
-- **Comparison changes:** Review comparisons that depend on loose object coercion, wrapper objects, sparse arrays, symbols, non-enumerable properties, constructors or `RegExp` `lastIndex`. Version 2 applies the documented rules consistently; loose mode does not call arbitrary object conversion methods. Convert application values explicitly when that is your intended rule.
-- **VM Buffers:** When comparing host `Buffer` values inside a Node VM or sandbox, expose the host's trusted `Buffer` constructor before loading the library.
-- **Runtime requirements:** Use Node.js 8.0.0 or later for CommonJS. Check [runtime support](#runtime-support) for ES module and browser requirements.
+- Replace internal `src/` imports with root imports such as [`isEqual`](docs/API.md#isequalvalue-other) from `go-equality`. See the [import upgrade steps](docs/migration.md#use-public-imports).
+- Replace the browser global `Equality` with `goEquality`.
+- Make instance [`equals()`](docs/API.md#instance-equality-hooks) methods return `true` or `false`; either object can reject the comparison, and both must accept it to bypass structural checks.
+- Loose mode no longer coerces arbitrary objects. Convert values explicitly when needed; see the [coercion upgrade guidance](docs/migration.md#convert-objects-explicitly).
+- Supported built-in types compare their contents, and own non-enumerable and symbol-keyed properties and sparse-array slots affect equality. Review the [comparison upgrade guidance](docs/migration.md#review-comparison-changes), including wrapper and constructor rules.
+- Expose the host's trusted `Buffer` constructor before loading the library in a VM that compares host Buffers. See the [VM Buffer setup](docs/migration.md#expose-host-buffers-in-a-vm).
+- Use Node.js 8.0.0 or later for CommonJS. See [runtime support](#runtime-support) for ES module and browser requirements.
 
-See the [comparison rules](docs/API.md#comparison-rules) and [changelog](CHANGELOG.md) for the complete changes, including cycle and collection matching fixes and the MIT licence for version 2.
+See the [1.0.4 migration guide](docs/migration.md#upgrade-from-104) for the complete upgrade guidance.
 
 ## Development
 
@@ -333,7 +349,7 @@ The coverage badge measures executable source-line coverage. The documentation b
 ## Further reading
 
 - [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
-- [Changelog](CHANGELOG.md): release changes and migration from version 1.
+- [Changelog](CHANGELOG.md): release changes.
 - [Development guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md): contributor setup, verification, release and benchmark procedures.
 - [Engine design](https://github.com/fishgoldworks/go-equality/blob/master/docs/design.md): comparison internals and optimisation constraints.
 - [Test coverage map](https://github.com/fishgoldworks/go-equality/blob/master/docs/test-coverage.md): contracts, regression suites and known limits.

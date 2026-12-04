@@ -11,6 +11,7 @@ import globals from 'globals';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
+import { readabilityPlugins, readabilityRules } from './scripts/readability.mjs';
 
 const require = createRequire(import.meta.url);
 const imports = {
@@ -112,7 +113,7 @@ export default [
       'src/**/*.js',
       'scripts/**/*.js',
       'test/*.test.js',
-      'test/{compatibility,data,helpers,package}/**/*.js',
+      'test/{build,docs,fixtures,helpers,package,release,tooling}/**/*.js',
       'benchmarks/**/*.js'
     ],
     languageOptions: { globals: globals.node, sourceType: 'commonjs' }
@@ -149,5 +150,24 @@ export default [
       '@typescript-eslint/await-thenable': 'error',
       '@typescript-eslint/only-throw-error': 'error'
     }
-  })
+  }),
+  {
+    name: 'go-equality/readability',
+    files: ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'],
+    plugins: readabilityPlugins,
+    rules: readabilityRules
+  },
+  // This byte-identical canonical checker has an external owner; retain its correctness checks.
+  {
+    files: ['scripts/lib/check-library-readme.cjs'],
+    rules: {
+      'jsdoc/lines-before-block': 'off',
+      '@stylistic/padding-line-between-statements': 'off'
+    }
+  },
+  // Application-owned ESM contributor scripts retain their actual Node environment.
+  {
+    files: ['scripts/**/*.mjs', 'test/tooling/**/*.mjs'],
+    languageOptions: { globals: globals.nodeBuiltin }
+  }
 ];

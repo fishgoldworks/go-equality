@@ -32,6 +32,7 @@ function chainEdge(row, column, size, broken) {
   if (row === size - 1) {
     return column === 0;
   }
+
   return column === row || (column === row + 1 && !(broken && row === size - 2));
 }
 
@@ -46,11 +47,14 @@ function hookChain(size, broken) {
       if (!(other instanceof Atom) || this.side === other.side) {
         return false;
       }
+
       const row = this.side === 'left' ? this.id : other.id;
       const column = this.side === 'left' ? other.id : this.id;
+
       return chainEdge(row, column, size, broken);
     }
   }
+
   return [
     Array.from({ length: size }, (_, id) => new Atom('left', id)),
     Array.from({ length: size }, (_, id) => new Atom('right', id))
@@ -65,6 +69,7 @@ for (const [mode, compare] of modes) {
           const [left, right] = hookChain(size, broken);
           const a = collection(kind, left);
           const b = collection(kind, right);
+
           both(compare, a, b, !broken, 'size ' + size + ', broken ' + broken);
           both(compare, a, collection(kind, right.slice().reverse()), !broken, 'permuted size ' + size);
         }
@@ -82,10 +87,12 @@ for (const [mode, compare] of modes) {
             if (!members.includes(left) || !members.includes(right)) {
               return undefined;
             }
+
             return chainEdge(left.id, right.id, size, broken);
           });
           const left = collection(kind, members);
           const right = collection(kind, members.slice().reverse());
+
           both(configured, left, right, true, 'native preferred size ' + size);
           broken = true;
           both(configured, left, right, false, 'missing final column size ' + size);
@@ -111,11 +118,14 @@ for (const [mode, compare] of modes) {
         if (keys.includes(a) && keys.includes(b)) {
           return keyMode === 'any' || a.id === b.id;
         }
+
         if (values.includes(a) && values.includes(b)) {
           return a.id !== b.id;
         }
+
         return undefined;
       });
+
       // Keys and values each have a perfect matching, but they disagree about
       // which entries to pair. Checking their multisets independently is wrong.
       both(configured, left, right, false, 'incompatible assignments');
@@ -137,6 +147,7 @@ for (const [mode, compare] of modes) {
       ['', 'a'],
       ['0', 'c']
     ]);
+
     for (const candidate of [
       compare,
       customised(mode, 'custom', () => undefined),
@@ -150,6 +161,7 @@ for (const [mode, compare] of modes) {
         ['', 'c'],
         ['0', 'b']
       ]);
+
       both(candidate, left, impossible, false, 'incompatible string keys');
     }
   });
@@ -165,6 +177,7 @@ for (const [mode, compare] of modes) {
       [NaN, 'boxed'],
       [null, 'nullish']
     ]);
+
     both(compare, left, right, mode !== 'strict', 'crossed primitive and wrapper');
     right.set(NaN, 'native');
     both(compare, left, right, false, 'equal keys cannot conceal a missing value');
@@ -174,6 +187,7 @@ for (const [mode, compare] of modes) {
     test(mode + ': ' + kind + ' rejects a dense Hall-deficient relation with no empty row or column', () => {
       const size = 66;
       let cut = 33;
+
       class Atom {
         constructor(side, id) {
           this.side = side;
@@ -184,8 +198,10 @@ for (const [mode, compare] of modes) {
           if (!(other instanceof Atom) || this.side === other.side) {
             return false;
           }
+
           const row = this.side === 'left' ? this.id : other.id;
           const col = this.side === 'left' ? other.id : this.id;
+
           return row < cut === col < 33;
         }
       }
@@ -197,6 +213,7 @@ for (const [mode, compare] of modes) {
         kind,
         Array.from({ length: size }, (_, id) => new Atom('right', id))
       );
+
       both(compare, left, right, true, 'two balanced blocks');
       cut = 34;
       both(compare, left, right, false, '34 members compete for 33 candidates');
@@ -207,12 +224,14 @@ for (const [mode, compare] of modes) {
 
   test(mode + ': a single Map entry observes independent deferred key and value failures', () => {
     const make = (key, value) => new Map([[{ child: { key } }, { child: { value } }]]);
+
     for (const candidate of [
       compare,
       customised(mode, 'custom', () => undefined),
       customised(mode, 'create', () => undefined)
     ]) {
       const left = make(1, 'same');
+
       both(candidate, left, make(1, 'same'), true, 'both dependencies equal');
       both(candidate, left, make(2, 'same'), false, 'only the key fails');
       both(candidate, left, make(1, 'changed'), false, 'only the value fails');
@@ -225,19 +244,24 @@ for (const [mode, compare] of modes) {
       const entries = Array.from({ length: 66 }, (_, id) => {
         const key = { parent, child: { id, tag: failKey && id === 32 ? 'wrong' : 'key' } };
         const value = { parent, child: { id, tag: failValue && id === 32 ? 'wrong' : 'value' } };
+
         return [key, value];
       });
+
       for (const [key, value] of reverse ? entries.slice().reverse() : entries) {
         parent.set(key, value);
       }
+
       return parent;
     };
+
     for (const candidate of [
       compare,
       customised(mode, 'custom', () => undefined),
       customised(mode, 'create', () => undefined)
     ]) {
       const left = make(false, false, false);
+
       both(candidate, left, make(true, false, false), true, 'equal cyclic entries');
       both(candidate, left, make(true, true, false), false, 'late key mismatch');
       both(candidate, left, make(true, false, true), false, 'late value mismatch');

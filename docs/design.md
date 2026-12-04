@@ -46,4 +46,4 @@ Removing completed leaf pairs and storing rejected candidates compactly reduces 
 
 Byte-oriented values can be compared in aligned blocks, with individual byte comparisons for unaligned views and remaining bytes. Typed arrays must still compare numeric values: changing them to byte comparisons would break NaN and signed-zero equality. Optimisations must also preserve own-property comparison, extra properties on built-ins, sparse array holes, and customiser calls.
 
-See the [development guide](development.md#benchmarks-and-memory) for benchmarks and measurement methods. The [test coverage map](test-coverage.md) links these rules to their tests.
+See the [benchmark and memory guide](../CONTRIBUTING.md#benchmarks-and-memory) for measurements and methodology. The [test coverage map](test-coverage.md) links these rules to their tests.

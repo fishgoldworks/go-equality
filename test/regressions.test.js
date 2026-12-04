@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const api = require('./helpers/api');
@@ -8,6 +9,7 @@ const cases = [
     () => {
       const a = { v: 1 },
         b = { v: 2 };
+
       return [
         [a, b, a],
         [a, b, b]
@@ -22,6 +24,7 @@ const cases = [
         b = { v: 2 },
         c = { v: 1 },
         d = { v: 2 };
+
       return [
         [a, b, a],
         [c, d, d]
@@ -33,6 +36,7 @@ const cases = [
     'set cannot reuse identity candidate',
     () => {
       const s = { id: 1 };
+
       return [new Set([s, { id: 1 }]), new Set([s, { id: 2 }])];
     },
     false
@@ -41,6 +45,7 @@ const cases = [
     'map cannot reuse identity candidate',
     () => {
       const s = { id: 1 };
+
       return [
         new Map([
           [s, 0],
@@ -105,8 +110,10 @@ const cases = [
     () => {
       const a = new Set(),
         b = new Set();
+
       a.add(a);
       b.add(b);
+
       return [a, b];
     },
     true
@@ -116,8 +123,10 @@ const cases = [
     () => {
       const a = new Map(),
         b = new Map();
+
       a.set(a, a);
       b.set(b, b);
+
       return [a, b];
     },
     true
@@ -127,8 +136,10 @@ const cases = [
     () => {
       const a = new Set([1]),
         b = new Set([2]);
+
       a.add(a);
       b.add(b);
+
       return [a, b];
     },
     false
@@ -141,6 +152,7 @@ const cases = [
           this.x = x;
         }
       }
+
       return [new Point(1), new Point(1)];
     },
     true
@@ -156,6 +168,7 @@ const cases = [
           return true;
         }
       }
+
       return [new X(1), new X(2)];
     },
     true
@@ -164,6 +177,7 @@ const cases = [
     'custom equals veto',
     () => {
       const equals = () => false;
+
       return [
         { v: 1, equals },
         { v: 1, equals }
@@ -180,6 +194,7 @@ const cases = [
     'own symbol value mismatch',
     () => {
       const k = Symbol('k');
+
       return [{ [k]: 1 }, { [k]: 2 }];
     },
     false
@@ -205,7 +220,9 @@ const cases = [
     () => {
       const a = /a/g,
         b = /a/g;
+
       b.lastIndex = 1;
+
       return [a, b];
     },
     false
@@ -214,6 +231,7 @@ const cases = [
     'shared reference topology is not required',
     () => {
       const x = { v: 1 };
+
       return [
         [x, x],
         [{ v: 1 }, { v: 1 }]
@@ -222,38 +240,49 @@ const cases = [
     true
   ]
 ];
+
 for (const [name, compare] of Object.entries(api)) {
   for (const [label, make, expected] of cases) {
     test(name + ': ' + label, () => {
       const [a, b] = make();
+
       assert.equal(compare(a, b), expected, 'forward');
       assert.equal(compare(b, a), expected, 'reverse');
     });
   }
+
   test(name + ': invalidated cyclic assumption propagates to all dependants', () => {
     const a = { v: 1 },
       b = { v: 2 };
+
     a.next = { parent: a };
     b.next = { parent: b };
     assert.equal(compare(new Set([a, a.next]), new Set([b.next, b])), false);
   });
+
   test(name + ': deep chain does not overflow the call stack', () => {
     let a = { v: 1 },
       b = { v: 1 };
+
     for (let i = 0; i < 12000; i++) {
       a = { next: a };
       b = { next: b };
     }
+
     assert.equal(compare(a, b), true);
     let p = b;
+
     while (p.next) {
       p = p.next;
     }
+
     p.v = 2;
     assert.equal(compare(a, b), false);
   });
+
   test(name + ': augmenting paths repair ambiguous custom matches', () => {
     const links = { a: ['x', 'y'], b: ['x'], x: ['a', 'b'], y: ['a'] };
+
     class V {
       constructor(id) {
         this.id = id;
@@ -264,15 +293,19 @@ for (const [name, compare] of Object.entries(api)) {
     }
     const a = new Set([new V('a'), new V('b')]),
       b = new Set([new V('x'), new V('y')]);
+
     assert.equal(compare(a, b), true);
     assert.equal(compare(b, a), true);
   });
 }
+
 test('loose mode repairs ambiguous primitive assignment', () => {
   assert.equal(api.isLooseEqual(new Set([0, '']), new Set(['', '0'])), true);
   assert.equal(api.isLooseEqual(new Set(['', '0']), new Set([0, ''])), true);
 });
+
 test('loose mode normalizes both wrappers', () => assert.equal(api.isLooseEqual(Object(1), Object('1')), true));
+
 test('loose mode ignores ordinary constructors', () => {
   class A {
     constructor() {

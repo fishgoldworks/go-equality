@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -47,10 +48,12 @@ function invalidBoth(compare, left, right) {
 // length mismatch. Bytes outside each visible window deliberately differ.
 function windowBytes(BufferType, offset, length, fill) {
   const bytes = new Uint8Array(new BufferType(offset + length + 5));
+
   bytes.fill(fill);
   for (let i = 0; i < length; i++) {
     bytes[offset + i] = (i * 73 + 19) & 255;
   }
+
   return bytes;
 }
 
@@ -69,6 +72,7 @@ for (const [mode, compare] of modes) {
             const a = new DataView(left.buffer, leftOffset, length);
             const b = new DataView(right.buffer, rightOffset, length);
             const label = Left.name + '/' + Right.name + ':' + length + '@' + leftOffset + '/' + rightOffset;
+
             both(compare, a, b, true, label);
             for (const index of new Set([0, 3, 31, 32, 63, 64, length - 3, length - 2, length - 1])) {
               if (index >= 0 && index < length) {
@@ -77,6 +81,7 @@ for (const [mode, compare] of modes) {
                 right[rightOffset + index] ^= 128;
               }
             }
+
             both(compare, a, b, true, label + ' restored');
           }
         }
@@ -92,16 +97,20 @@ for (const [mode, compare] of modes) {
       const right = new Type([padding, padding, ...values, padding, padding]);
       const a = left.subarray(1, 4);
       const b = right.subarray(2, 5);
+
       both(compare, a, b, true, Type.name + ' equal window');
       for (let i = 0; i < values.length; i++) {
         b[i] = padding;
         both(compare, a, b, false, Type.name + ' changed element ' + i);
         b[i] = values[i];
       }
+
       both(compare, a, b, true, Type.name + ' unchanged after comparison');
     }
+
     const first = Buffer.from([9, 1, 2, 3, 9]);
     const second = Buffer.from([8, 8, 1, 2, 3, 8]);
+
     both(compare, first.subarray(1, 4), second.subarray(2, 5), true, 'Buffer slices');
     second[4] = 99;
     both(compare, first.subarray(1, 4), second.subarray(2, 5), false, 'changed Buffer slice');
@@ -109,20 +118,25 @@ for (const [mode, compare] of modes) {
 
   test(mode + ': distinct floating NaN encodings remain value-equal but byte-unequal', () => {
     const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+
     for (const Type of [Float32Array, Float64Array]) {
       const make = (payload) => {
         const bytes = new ArrayBuffer(Type.BYTES_PER_ELEMENT);
         const view = new DataView(bytes);
+
         if (Type === Float32Array) {
           view.setUint32(0, 0x7fc00000 + payload, littleEndian);
         } else {
           view.setUint32(littleEndian ? 4 : 0, 0x7ff80000, littleEndian);
           view.setUint32(littleEndian ? 0 : 4, payload, littleEndian);
         }
+
         return new Type(bytes);
       };
+
       const a = make(1);
       const b = make(2);
+
       assert.equal(Number.isNaN(a[0]), true, 'fixture is a NaN');
       assert.equal(Number.isNaN(b[0]), true, 'fixture is another NaN');
       assert.notDeepEqual(new Uint8Array(a.buffer), new Uint8Array(b.buffer), 'distinct raw encodings');
@@ -134,9 +148,11 @@ for (const [mode, compare] of modes) {
 
   test(mode + ': integer element kinds retain signed and clamped interpretation', () => {
     const bytes = new Uint8Array([255]);
+
     both(compare, new Int8Array(bytes.buffer), bytes, false, 'signed versus unsigned same bytes');
     both(compare, new Uint8ClampedArray(bytes.buffer), bytes, false, 'clamped versus unsigned same bytes');
     const bigBytes = new BigUint64Array([18446744073709551615n]);
+
     both(compare, new BigInt64Array(bigBytes.buffer), bigBytes, false, 'BigInt sign kind');
     both(compare, new BigInt64Array([-1n]), new BigInt64Array(bigBytes.buffer), true, 'same signed value');
   });
@@ -145,26 +161,35 @@ for (const [mode, compare] of modes) {
     const poison = () => {
       throw new Error('An inherited override must not be used for the payload.');
     };
+
     for (const Base of [ArrayBuffer, DataView, Uint16Array]) {
       class View extends Base {}
       for (const key of ['length', 'byteLength', 'byteOffset', 'buffer']) {
         Object.defineProperty(View.prototype, key, { get: poison });
       }
+
       Object.defineProperty(View.prototype, 'values', { value: poison });
       Object.defineProperty(View.prototype, Symbol.iterator, { value: poison });
       const make = (changed) => {
         if (Base === ArrayBuffer) {
           const value = new View(67);
+
           new Uint8Array(value)[66] = changed ? 2 : 1;
+
           return value;
         }
+
         if (Base === DataView) {
           const backing = new Uint8Array(74);
+
           backing[70] = changed ? 2 : 1;
+
           return new View(backing.buffer, 4, 67);
         }
+
         return new View([1, changed ? 3 : 2]);
       };
+
       both(compare, make(false), make(false), true, Base.name + ' inherited overrides');
       both(compare, make(false), make(true), false, Base.name + ' real payload differs');
     }
@@ -172,6 +197,7 @@ for (const [mode, compare] of modes) {
 
   test(mode + ': binary own metadata decorations remain ordinary compared data', () => {
     const symbol = Symbol('binary-label');
+
     for (const make of [
       () => new ArrayBuffer(67),
       () => new SharedArrayBuffer(67),
@@ -186,11 +212,14 @@ for (const [mode, compare] of modes) {
           ['01', { label: 'extra' }],
           [symbol, { label: changed ? 'different' : 'extra' }]
         ];
+
         for (const [key, data] of reverse ? entries.reverse() : entries) {
           Object.defineProperty(value, key, { value: data, enumerable: reverse });
         }
+
         return value;
       };
+
       both(compare, decorate(make(), false, false), decorate(make(), true, false), true, 'equal own metadata');
       both(compare, decorate(make(), false, false), decorate(make(), true, true), false, 'changed own symbol');
       const failure = new Error('binary decoration getter');
@@ -200,6 +229,7 @@ for (const [mode, compare] of modes) {
         }
       });
       const right = Object.defineProperty(make(), symbol, { value: null });
+
       for (const [a, b] of [
         [left, right],
         [right, left]
@@ -218,6 +248,7 @@ for (const [mode, compare] of modes) {
       const right = new ArrayBuffer(8, { maxByteLength: 32 });
       const a = make(left);
       const b = make(right);
+
       both(compare, a, b, true, 'same visible window with different capacity');
       left.resize(14);
       right.resize(14);
@@ -238,6 +269,7 @@ for (const [mode, compare] of modes) {
     const right = new ArrayBuffer(10, { maxByteLength: 16 });
     const a = new Uint32Array(left, 4);
     const b = new Uint32Array(right, 4);
+
     a[0] = b[0] = 1;
     new Uint8Array(left)[8] = 9;
     new Uint8Array(right)[8] = 8;
@@ -259,6 +291,7 @@ for (const [mode, compare] of modes) {
       const right = new ArrayBuffer(8, { maxByteLength: 16 });
       const a = make(left);
       const b = make(right);
+
       both(compare, a, b, true, 'initial fixed window');
       left.resize(2);
       invalidBoth(compare, a, b);
@@ -279,6 +312,7 @@ for (const [mode, compare] of modes) {
       const right = new SharedArrayBuffer(8, { maxByteLength: 24 });
       const a = make(left);
       const b = make(right);
+
       both(compare, a, b, true, 'initial shared windows');
       left.grow(12);
       both(compare, a, b, false, 'one window grows');
@@ -295,8 +329,10 @@ for (const [mode, compare] of modes) {
     for (const make of [(buffer) => buffer, (buffer) => new Uint8Array(buffer), (buffer) => new DataView(buffer)]) {
       const backing = new ArrayBuffer(4);
       const detached = make(backing);
+
       structuredClone(backing, { transfer: [backing] });
       const empty = make(new ArrayBuffer(0));
+
       invalidBoth(compare, detached, empty);
       assert.equal(compare(detached, detached), true, 'identity precedes invalid-view checks');
       both(compare, empty, make(new ArrayBuffer(0)), true, 'genuinely empty control');
@@ -313,6 +349,7 @@ for (const [mode, compare] of modes) {
     ]) {
       const left = vm.runInNewContext(expression);
       const right = vm.runInNewContext(expression);
+
       both(compare, left, right, mode === 'loose', expression);
     }
   });
@@ -331,6 +368,7 @@ for (const mode of ['default', 'loose', 'strict']) {
         const one = isBigIntKind(Type) ? 1n : 1;
         const two = isBigIntKind(Type) ? 2n : 2;
         const decide = (result) => (a, b) => (typeof a === typeof one && typeof b === typeof one ? result : undefined);
+
         both(configure(decide(true)), make(one), make(two), true, Type.name + ' element override');
         both(configure(decide(false)), make(one), make(one), false, Type.name + ' element veto');
         both(configure(delegate), make(one), make(two), false, Type.name + ' fallback');
@@ -339,18 +377,22 @@ for (const mode of ['default', 'loose', 'strict']) {
 
     test(mode + '/' + form + ': raw bytes remain internal while binary decorations are customised', () => {
       const compare = configure((a, b) => (typeof a === 'number' && typeof b === 'number' ? true : undefined));
+
       for (const make of [
         (value) => Uint8Array.of(value).buffer,
         (value) => new DataView(Uint8Array.of(value).buffer),
         (value) => {
           const buffer = new SharedArrayBuffer(1);
+
           new Uint8Array(buffer)[0] = value;
+
           return buffer;
         }
       ]) {
         both(compare, make(1), make(2), false, 'numeric customiser cannot override byte payload');
         const a = Object.assign(make(1), { revision: 1 });
         const b = Object.assign(make(1), { revision: 2 });
+
         both(compare, a, b, true, 'own numeric metadata reaches customiser');
         both(configure(delegate), a, b, false, 'fallback still compares metadata');
       }
@@ -360,8 +402,10 @@ for (const mode of ['default', 'loose', 'strict']) {
       for (const make of [(buffer) => buffer, (buffer) => new Uint16Array(buffer), (buffer) => new DataView(buffer)]) {
         const buffer = new ArrayBuffer(4);
         const value = make(buffer);
+
         structuredClone(buffer, { transfer: [buffer] });
         const other = make(new ArrayBuffer(0));
+
         both(
           configure(() => true),
           value,
@@ -377,6 +421,7 @@ for (const mode of ['default', 'loose', 'strict']) {
           'explicit identity veto'
         );
         const delegated = configure(delegate);
+
         invalidBoth(delegated, value, other);
         both(delegated, other, make(new ArrayBuffer(0)), true, 'subsequent comparison after invalid state');
       }

@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -24,6 +25,7 @@ for (const [name, compare] of Object.entries(api)) {
         [firstSymbol, { value: 4 }],
         [secondSymbol, { value: changed ? 6 : 5 }]
       ];
+
       for (const [key, value] of reverse ? entries.reverse() : entries) {
         Object.defineProperty(object, key, {
           value,
@@ -32,8 +34,10 @@ for (const [name, compare] of Object.entries(api)) {
           writable: reverse
         });
       }
+
       return object;
     };
+
     assertPair(compare, make(false, false), make(true, false), true, 'same own state');
     assertPair(compare, make(false, false), make(true, true), false, 'changed symbol value');
   });
@@ -47,6 +51,7 @@ for (const [name, compare] of Object.entries(api)) {
         }
       });
       const right = Object.create(prototype);
+
       // Keep the own-key counts equal; a count-only test would miss this case.
       Object.defineProperty(right, 'unrelated', { value: { id: 1 } });
       assertPair(compare, left, right, false, 'inherited key is not an own key');
@@ -65,6 +70,7 @@ for (const [name, compare] of Object.entries(api)) {
         }
       });
       const right = Object.freeze({ [key]: Object.freeze({ theme: 'dark' }) });
+
       assertPair(compare, left, right, true, 'getter result versus data property');
       assertPair(compare, left, { [key]: { theme: 'light' } }, false, 'nested getter mismatch');
       const setterOnly = Object.defineProperty({}, key, {
@@ -72,6 +78,7 @@ for (const [name, compare] of Object.entries(api)) {
           throw new Error('Comparison must not call this setter.');
         }
       });
+
       assertPair(compare, setterOnly, { [key]: undefined }, true, 'setter-only property reads undefined');
       assertPair(compare, setterOnly, {}, false, 'undefined still requires an own key');
     }
@@ -89,27 +96,32 @@ for (const [name, compare] of Object.entries(api)) {
         })
       };
       const right = { child: { [key]: 1 } };
+
       for (const [a, b] of [
         [left, right],
         [right, left]
       ]) {
         let didThrow = false;
         let caught;
+
         try {
           compare(a, b);
         } catch (thrown) {
           didThrow = true;
           caught = thrown;
         }
+
         assert.equal(didThrow, true);
         assert.equal(caught, error);
       }
+
       assertPair(compare, { child: { [key]: 1 } }, right, true, 'later comparison remains usable');
     }
   });
 
   test(name + ': inherited array indices do not fill holes for equality', () => {
     const prototype = Object.create(Array.prototype);
+
     Object.defineProperty(prototype, '0', {
       get() {
         throw new Error('An inherited index must not fill a hole.');
@@ -117,11 +129,14 @@ for (const [name, compare] of Object.entries(api)) {
     });
     const left = Object.setPrototypeOf(Array(2), prototype);
     const right = Array(2);
+
     assertPair(compare, left, right, true, 'two holes');
     const explicit = Array(2);
+
     Object.defineProperty(explicit, '0', { value: undefined });
     assertPair(compare, left, explicit, false, 'own undefined is not a hole');
     const moved = Array(2);
+
     Object.defineProperty(moved, '1', { value: undefined });
     assertPair(compare, explicit, moved, false, 'equal counts do not replace matching indices');
   });
@@ -130,17 +145,22 @@ for (const [name, compare] of Object.entries(api)) {
     const symbol = Symbol('extra');
     const make = () => {
       const value = [];
+
       Object.defineProperty(value, '2', { value: { id: 1 }, configurable: true });
       Object.defineProperty(value, '4294967295', { value: { id: 2 }, configurable: true });
       Object.defineProperty(value, '-0', { value: { id: 3 }, configurable: true });
       Object.defineProperty(value, '01', { value: { id: 4 }, configurable: true });
       Object.defineProperty(value, symbol, { value: { id: 5 }, configurable: true });
+
       return value;
     };
+
     const left = make();
+
     assertPair(compare, left, make(), true, 'sparse state with only five stored values');
     for (const key of ['2', '4294967295', '-0', '01', symbol]) {
       const right = make();
+
       Object.defineProperty(right, key, { value: { id: 99 } });
       assertPair(compare, left, right, false, 'changed stored key ' + String(key));
     }
@@ -153,6 +173,7 @@ for (const [name, compare] of Object.entries(api)) {
       (function () { 'use strict'; return arguments; })(1, { id: 2 }),
       (function (first, second) { return arguments; })(1, { id: 2 })
     ]`);
+
     assertPair(compare, strict, mapped, true, 'strict versus mapped arguments');
     for (const key of ['callee', Symbol.iterator]) {
       Object.defineProperty(mapped, key, {
@@ -162,6 +183,7 @@ for (const [name, compare] of Object.entries(api)) {
         configurable: true
       });
     }
+
     assertPair(compare, strict, mapped, true, 'excluded throwing bookkeeping accessors');
     delete mapped[Symbol.iterator];
     delete mapped.callee;
@@ -174,8 +196,10 @@ for (const [name, compare] of Object.entries(api)) {
     function values() {
       return arguments;
     }
+
     const left = values(1, undefined);
     const right = values(1, undefined);
+
     assertPair(compare, left, right, true, 'normal arguments');
     delete right[1];
     assertPair(compare, left, right, false, 'missing index differs from undefined');
@@ -187,6 +211,7 @@ for (const [name, compare] of Object.entries(api)) {
     for (const key of ['hidden', Symbol('extra')]) {
       const a = values(1);
       const b = values(1);
+
       Object.defineProperty(a, key, { value: { id: 1 } });
       Object.defineProperty(b, key, { value: { id: 2 } });
       assertPair(compare, a, b, false, 'custom arguments property');
@@ -214,6 +239,7 @@ for (const [name, compare] of Object.entries(api)) {
         const left = Object.defineProperty(new Date(timestamp), key, { value: { id: 1 } });
         const equal = Object.defineProperty(new Date(timestamp), key, { value: { id: 1 }, enumerable: true });
         const different = Object.defineProperty(new Date(timestamp), key, { value: { id: 2 } });
+
         assertPair(compare, left, equal, true, 'matching decorated Dates');
         assertPair(compare, left, different, false, 'nested decoration mismatch');
         assertPair(compare, left, new Date(timestamp), false, 'missing decoration');
@@ -225,6 +251,7 @@ for (const [name, compare] of Object.entries(api)) {
     const doNotExecute = () => {
       throw new Error('Comparison must not execute regular expressions.');
     };
+
     const decorate = (expression) =>
       Object.defineProperties(expression, {
         source: { value: 'same exposed source' },
@@ -233,6 +260,7 @@ for (const [name, compare] of Object.entries(api)) {
         exec: { value: doNotExecute },
         test: { value: doNotExecute }
       });
+
     assertPair(compare, decorate(/cat/g), decorate(/cat/g), true, 'matching intrinsic state');
     assertPair(compare, decorate(/cat/g), decorate(/dog/g), false, 'source mismatch under shadow');
     assertPair(compare, decorate(/cat/g), decorate(/cat/i), false, 'flag mismatch under shadow');
@@ -250,18 +278,22 @@ for (const [name, compare] of Object.entries(api)) {
       ['unicodeSets', 'v'],
       ['sticky', 'y']
     ];
+
     for (const [property, flag] of flags) {
       // Contributor engines may differ in optional native flag support.
       if (!Object.getOwnPropertyDescriptor(RegExp.prototype, property)) {
         continue;
       }
+
       const left = new RegExp('item', flag);
       const equal = new RegExp('item', flag);
       const different = new RegExp('item');
+
       for (const expression of [left, equal, different]) {
         Object.defineProperty(expression, property, { value: false });
         Object.defineProperty(expression, 'flags', { value: '' });
       }
+
       assertPair(compare, left, equal, true, 'matching intrinsic flag ' + flag);
       assertPair(compare, left, different, false, 'changed intrinsic flag ' + flag);
     }
@@ -272,12 +304,15 @@ for (const [name, compare] of Object.entries(api)) {
       const left = Object.defineProperty(/item/gi, key, { value: { id: 1 } });
       const equal = Object.defineProperty(/item/gi, key, { value: { id: 1 }, enumerable: true });
       const different = Object.defineProperty(/item/gi, key, { value: { id: 2 } });
+
       assertPair(compare, left, equal, true, 'matching intrinsic and own state');
       assertPair(compare, left, different, false, 'different own state');
     }
+
     // lastIndex is writable ordinary own data, even when the RegExp is not global.
     const left = /item/;
     const right = /item/;
+
     left.lastIndex = { position: 2 };
     right.lastIndex = { position: 2 };
     assertPair(compare, left, right, true, 'nested lastIndex');
@@ -298,6 +333,7 @@ for (const [name, compare] of Object.entries(api)) {
       });
       const equal = Object.defineProperty(Object(payload), key, { value: { id: 1 }, enumerable: true });
       const different = Object.defineProperty(Object(payload), key, { value: { id: 2 } });
+
       assertPair(compare, left, equal, true, 'matching decorated wrappers');
       assertPair(compare, left, different, name !== 'isStrictEqual', 'wrapper decoration mode');
       assertPair(compare, left, Object(payload), name !== 'isStrictEqual', 'missing wrapper decoration');
@@ -315,15 +351,18 @@ for (const mode of ['default', 'loose', 'strict']) {
           : (a, b) => api.isEqual.custom(a, b, numeric, { mode });
       const key = Symbol('metadata');
       const make = (object, value) => Object.defineProperty(object, key, { value: { score: value } });
+
       for (const create of [() => ({}), () => [], () => new Date(0), () => /item/g]) {
         assertPair(compare, make(create(), 1), make(create(), 2), true, 'custom numeric own value');
         assertPair(compare, make(create(), 1), create(), false, 'shape cannot be repaired by a child callback');
       }
+
       assertPair(compare, new Date(1), new Date(2), false, 'Date payload is not a nested number');
       assertPair(compare, /first/g, /second/g, false, 'RegExp pattern remains intrinsic');
       assertPair(compare, Array(1), Array(2), false, 'array length is structural');
       const left = /item/g;
       const right = /item/g;
+
       left.lastIndex = 1;
       right.lastIndex = 2;
       assertPair(compare, left, right, true, 'RegExp lastIndex is ordinary own data');
@@ -338,6 +377,7 @@ for (const mode of ['default', 'loose', 'strict']) {
 // Loose mode ignores constructor identity, not an explicitly stored field.
 test('isLooseEqual: own constructor metadata is still recursively compared', () => {
   const left = Object.defineProperty({}, 'constructor', { value: { revision: 1 } });
+
   assertPair(api.isLooseEqual, left, { constructor: { revision: '1' } }, true, 'loose nested data');
   assertPair(api.isLooseEqual, left, { constructor: { revision: 2 } }, false, 'changed own constructor data');
   assertPair(api.isLooseEqual, left, {}, false, 'own constructor cannot be missing');
@@ -354,6 +394,7 @@ const proxyRoutes = [
     ['create ' + mode, api.isEqual.create(() => undefined, { mode })]
   ])
 ];
+
 for (const [name, compare] of proxyRoutes) {
   test(name + ': proxy key lists reject omitted keys even when the target owns them', () => {
     for (const keys of [
@@ -363,6 +404,7 @@ for (const [name, compare] of proxyRoutes) {
       const [first, second, third] = keys;
       const left = { [first]: 1, [second]: 2 };
       const visible = { [first]: 1, [third]: 2 };
+
       for (const exposed of [
         [first, third],
         [third, first]
@@ -375,6 +417,7 @@ for (const [name, compare] of proxyRoutes) {
             }
           }
         );
+
         assert.deepEqual(Reflect.ownKeys(right), exposed, 'fixture exposes a different key set');
         assert.equal(Object.prototype.hasOwnProperty.call(right, second), true, 'omitted key still exists on target');
         for (const wrap of [
@@ -393,6 +436,7 @@ for (const [name, compare] of proxyRoutes) {
   test(name + ': proxy virtual keys compare consistently in either key order', () => {
     const symbol = Symbol('virtual');
     const left = { first: 1, second: 2, [symbol]: 3 };
+
     for (const exposed of [
       ['first', 'second', symbol],
       [symbol, 'second', 'first']
@@ -402,6 +446,7 @@ for (const [name, compare] of proxyRoutes) {
           return exposed;
         }
       });
+
       assert.equal(Object.prototype.hasOwnProperty.call(right, 'first'), false, 'fixture supplies a virtual key');
       assertPair(compare, left, right, true, 'matching exposed keys and values');
       assertPair(compare, { first: 1, second: 9, [symbol]: 3 }, right, false, 'different exposed value');

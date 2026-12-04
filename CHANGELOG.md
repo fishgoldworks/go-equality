@@ -1,12 +1,17 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
+
+### Added
+
+- Added a source map for the readable browser bundle. Both bundles now map back to the original modules.
+- Included the 1.0.4 upgrade guide in the npm package.
 
 ### Changed
 
-- Clarified root and function-subpath imports and aligned usage examples across module formats and browsers.
-- Standardised API wording, code formatting and browser guidance.
-- Clarified primitive-wrapper property exceptions in the comparison matrix.
+- Clarified root and function subpath imports and aligned the ES module, CommonJS and browser examples.
+- Added links from Common tasks to comparison recipes and their API entries.
+- Clarified how comparison modes handle primitive wrappers and their properties.
 
 ## 2.1.0 — 2026-10-23
 
@@ -16,7 +21,7 @@
 
 ## 2.0.0 — 2026-10-22
 
-See [Migration](README.md#migration) for upgrading from 1.0.4.
+See the [migration guide](docs/migration.md#upgrade-from-104) for upgrading from 1.0.4.
 
 ### Breaking changes
 

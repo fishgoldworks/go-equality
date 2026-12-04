@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const api = require('./helpers/api');
@@ -26,6 +27,7 @@ function both(compare, left, right, expected, label) {
 
 function ring(labels, array = false) {
   const nodes = labels.map(() => (array ? [] : {}));
+
   nodes.forEach((node, i) => {
     if (array) {
       node.push(nodes[(i + 1) % nodes.length], labels[i]);
@@ -34,16 +36,19 @@ function ring(labels, array = false) {
       node.value = labels[i];
     }
   });
+
   return nodes[0];
 }
 
 function bidirectional(size, lastValue) {
   const nodes = Array.from({ length: size }, () => ({}));
+
   nodes.forEach((node, i) => {
     node.next = nodes[(i + 1) % size];
     node.previous = nodes[(i + size - 1) % size];
     node.value = i === size - 1 ? lastValue : 0;
   });
+
   return nodes[0];
 }
 
@@ -51,8 +56,10 @@ function mixedCycle(size, leaf) {
   const nodes = Array.from({ length: size }, (_, i) =>
     [() => ({}), () => [], () => new Map(), () => new Set()][i % 4]()
   );
+
   nodes.forEach((node, i) => {
     const next = nodes[(i + 1) % size];
+
     if (node instanceof Map) {
       node.set('next', next);
     } else if (node instanceof Set) {
@@ -62,9 +69,11 @@ function mixedCycle(size, leaf) {
     } else {
       node.next = next;
     }
+
     // Own metadata is required even when a collection has a provisional match.
     node.value = i === size - 1 ? leaf : 0;
   });
+
   return nodes[0];
 }
 
@@ -85,9 +94,11 @@ for (const [mode, standard] of modes) {
   test(mode + ': a finite branch cannot be mistaken for a cyclic continuation', () => {
     const cycle = ring([1]);
     let finite = null;
+
     for (let i = 0; i < 64; i++) {
       finite = { next: finite, value: 1 };
     }
+
     for (const [route, compare] of comparisons) {
       both(compare, cycle, finite, false, route + ' finite termination');
       both(
@@ -111,9 +122,11 @@ for (const [mode, standard] of modes) {
     const left = bidirectional(2048, 0);
     const right = bidirectional(2048, 0);
     let middle = right;
+
     for (let i = 0; i < 1024; i++) {
       middle = middle.next;
     }
+
     for (const [route, compare] of comparisons) {
       both(compare, left, right, true, route + ' equal ring');
       middle.value = 1;
@@ -127,6 +140,7 @@ for (const [mode, standard] of modes) {
     const left = mixedCycle(256, 0);
     const equal = mixedCycle(256, 0);
     const unequal = mixedCycle(256, 1);
+
     for (const [route, compare] of comparisons) {
       both(compare, left, equal, true, route + ' mixed equal cycle');
       both(compare, left, unequal, false, route + ' late collection-property failure');
@@ -140,6 +154,7 @@ for (const [mode, standard] of modes) {
       const mutual = ring([1, 1]);
       const finite = { next: null, value: changed ? 2 : 1 };
       const nodes = reverse ? [finite, mutual, cycle] : [cycle, mutual, finite];
+
       return {
         first: new Set(nodes),
         second: new Set(nodes.slice().reverse()),
@@ -147,9 +162,11 @@ for (const [mode, standard] of modes) {
         required: { cycle, mutual, finite }
       };
     }
+
     const left = fixture(false, false);
     const equal = fixture(true, false);
     const unequal = fixture(true, true);
+
     for (const [route, compare] of comparisons) {
       both(compare, left, equal, true, route + ' candidate reuse across parents');
       both(compare, left, unequal, false, route + ' changed acyclic tail');
@@ -160,17 +177,21 @@ for (const [mode, standard] of modes) {
     function make(reverse, leafValue, map) {
       const child = { value: leafValue };
       const entries = ['a', 'b'].map((tag) => ({ child, tag }));
+
       if (reverse) {
         entries.reverse();
       }
+
       return map ? new Map(entries.map((key) => [key, 0])) : new Set(entries);
     }
+
     // The first candidate can register a child dependency before its tag
     // rejects it. Later successful candidates still require that same child.
     for (const map of [false, true]) {
       const left = make(false, 1, map);
       const equal = make(true, 1, map);
       const unequal = make(true, 2, map);
+
       for (const [route, compare] of comparisons) {
         both(compare, left, equal, true, route + ' shared child matches');
         both(compare, left, unequal, false, route + ' shared child fails later');
@@ -183,6 +204,7 @@ for (const [mode, standard] of modes) {
       const first = Object.create(null);
       const second = Object.create(null);
       const third = Object.create(null);
+
       Object.defineProperty(first, 'child', { value: second });
       Object.defineProperty(second, hidden, { value: third });
       Object.defineProperty(third, 'parent', { value: first });
@@ -190,11 +212,14 @@ for (const [mode, standard] of modes) {
       second.value = 1;
       third.value = last;
       [first, second, third].forEach(Object.freeze);
+
       return first;
     }
+
     const left = make(1);
     const equal = make(1);
     const unequal = make(2);
+
     for (const [route, compare] of comparisons) {
       both(compare, left, equal, true, route + ' frozen cycle');
       both(compare, left, unequal, false, route + ' deep hidden mismatch');
@@ -209,15 +234,20 @@ for (const [mode, standard] of modes) {
       () => new ArrayBuffer(2),
       () => new DataView(new ArrayBuffer(2))
     ];
+
     for (const build of builders) {
       function make(leaf) {
         const value = build();
+
         value.metadata = { next: { parent: value, leaf } };
+
         return { first: value, repeated: value, set: new Set([value]), map: new Map([['value', value]]) };
       }
+
       const left = make(1);
       const equal = make(1);
       const unequal = make(2);
+
       for (const [route, compare] of comparisons) {
         both(compare, left, equal, true, route + ' decorated built-in');
         both(compare, left, unequal, false, route + ' late metadata mismatch');
@@ -230,12 +260,14 @@ for (const [mode, standard] of modes) {
     const error = new Error('cyclic branch getter');
     const left = ring([1, 1, 1]);
     const right = ring([1, 1, 1]);
+
     Object.defineProperty(left.next, 'guard', { get: () => 1 });
     Object.defineProperty(right.next, 'guard', {
       get() {
         if (fail) {
           throw error;
         }
+
         return 1;
       }
     });
@@ -268,6 +300,7 @@ for (const [mode, standard] of modes) {
           : api.isEqual.create(customizer, { mode });
       const left = ring([1, 1]);
       const right = ring([2, 2, 2]);
+
       assert.equal(compare(left, right), true);
       assert.equal(compare(right, left), false);
       // Both ordered pairs occur in the same call. Caching one direction must

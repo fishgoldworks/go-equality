@@ -15,12 +15,14 @@ const throwsType = (run) => assert.throws(run, { name: 'TypeError' });
 
 function throwsExactly(run, expected) {
   let caught = false;
+
   try {
     run();
   } catch (error) {
     caught = true;
     assert.equal(error, expected);
   }
+
   assert.equal(caught, true, 'the original thrown value must escape');
 }
 
@@ -45,11 +47,14 @@ for (const [name, configure] of routes) {
   test(name + ': unknown non-enumerable and symbol options reject before input or callback work', () => {
     const left = uninspectable();
     const right = uninspectable();
+
     for (const key of ['unknown', Symbol('mode'), Symbol('unknown')]) {
       const options = Object.defineProperty({ mode: 'strict' }, key, { value: 'loose' });
       const callback = () => assert.fail('invalid options must not execute the callback');
+
       throwsType(() => configure(callback, options)(left, right));
     }
+
     const invalidModes = [
       Object('strict'),
       {
@@ -58,6 +63,7 @@ for (const [name, configure] of routes) {
         }
       }
     ];
+
     for (const mode of invalidModes) {
       throwsType(() => configure(delegate, { mode })(left, right));
     }
@@ -65,6 +71,7 @@ for (const [name, configure] of routes) {
 
   test(name + ': inherited getters are ignored and non-enumerable own modes are honoured', () => {
     const prototype = {};
+
     for (const key of ['mode', 'unknown', Symbol('mode')]) {
       Object.defineProperty(prototype, key, {
         get() {
@@ -72,17 +79,21 @@ for (const [name, configure] of routes) {
         }
       });
     }
+
     const options = Object.create(prototype);
     const defaultCompare = configure(delegate, options);
+
     assert.equal(defaultCompare(1, '1'), false);
     assert.equal(defaultCompare(1, Object(1)), true);
     const own = Object.defineProperty(Object.create(prototype), 'mode', { value: 'loose' });
+
     assert.equal(configure(delegate, own)(1, '1'), true);
   });
 
   test(name + ': option reflection exceptions propagate before comparing inputs', () => {
     const left = uninspectable();
     const right = uninspectable();
+
     for (const trap of ['ownKeys', 'getOwnPropertyDescriptor', 'get']) {
       for (const failure of [undefined, 0, new Error('option ' + trap)]) {
         const options = new Proxy(
@@ -94,6 +105,7 @@ for (const [name, configure] of routes) {
           }
         );
         const callback = () => assert.fail('callback ran after a configuration exception');
+
         throwsExactly(() => configure(callback, options)(left, right), failure);
       }
     }
@@ -112,17 +124,22 @@ for (const [name, configure] of routes) {
       (value) => new Map([['entry', value]]),
       (value) => new Set([value])
     ];
+
     for (const wrap of containers) {
       let observedOriginals = false;
+
       function rule(a, b) {
         assert.equal(this, undefined);
         assert.equal(arguments.length, 2);
         if (a === left && b === right) {
           observedOriginals = true;
+
           return true;
         }
+
         return undefined;
       }
+
       for (const property of ['call', 'apply', 'bind']) {
         Object.defineProperty(rule, property, {
           get() {
@@ -130,6 +147,7 @@ for (const [name, configure] of routes) {
           }
         });
       }
+
       assert.equal(configure(rule)(wrap(left), wrap(right)), true);
       assert.equal(observedOriginals, true);
     }
@@ -147,11 +165,13 @@ for (const [name, configure] of routes) {
         },
         apply(target, receiver, args) {
           seen.push(receiver);
+
           return Reflect.apply(target, receiver, args);
         }
       }
     );
     const holder = { compare: configure(callback) };
+
     assert.equal(holder.compare(1, 1), true);
     assert.equal(holder.compare(1, 2), false);
     assert.ok(seen.length > 0, 'the callable proxy must have been invoked');
@@ -162,7 +182,9 @@ for (const [name, configure] of routes) {
     function explicitlyBound(a, b) {
       return this.tolerant ? String(a) === String(b) : a === b;
     }
+
     const bound = configure(explicitlyBound.bind({ tolerant: true }));
+
     assert.equal(bound(1, '1'), true);
     assert.equal(bound(1, '2'), false);
   });
@@ -170,6 +192,7 @@ for (const [name, configure] of routes) {
   test(name + ': invalid result objects are rejected without thenable or iterator inspection', () => {
     let advanced = false;
     const revoked = Proxy.revocable({}, {});
+
     revoked.revoke();
     const outputs = [
       new Proxy(
@@ -192,23 +215,28 @@ for (const [name, configure] of routes) {
       })(),
       Promise.resolve(true)
     ];
+
     for (const output of outputs) {
       throwsType(() => configure(() => output)({ value: 1 }, { value: 1 }));
     }
+
     assert.equal(advanced, false);
   });
 
   test(name + ': generator and async callbacks are not converted into synchronous decisions', () => {
     let generatorStarted = false;
+
     function* generator() {
       generatorStarted = true;
       yield true;
     }
+
     throwsType(() => configure(generator)(1, 1));
     assert.equal(generatorStarted, false);
     async function asynchronous() {
       return await Promise.resolve(true);
     }
+
     throwsType(() => configure(asynchronous)(1, 1));
   });
 
@@ -216,6 +244,7 @@ for (const [name, configure] of routes) {
     const failures = [undefined, null, false, 0, '', Symbol('failure'), new Error('callback failure')];
     const left = { branch: { data: 'same' }, interrupt: { marker: 'interrupt' } };
     const right = { branch: { data: 'same' }, interrupt: { marker: 'interrupt' } };
+
     left.self = left;
     right.self = right;
     let throwNow = false;
@@ -224,8 +253,10 @@ for (const [name, configure] of routes) {
       if (a === left.interrupt && b === right.interrupt && throwNow) {
         throw failure;
       }
+
       return undefined;
     });
+
     for (failure of failures) {
       throwNow = true;
       throwsExactly(() => compare(left, right), failure);
@@ -243,10 +274,12 @@ for (const [name, configure] of routes) {
     const childB = { marker: 'child' };
     const a = { child: childA };
     const b = { child: childB };
+
     a.self = a;
     b.self = b;
     let result;
     const compare = configure((left, right) => (left === childA && right === childB ? result : undefined));
+
     assert.equal(compare(a, b), true);
     result = 'invalid';
     throwsType(() => compare(a, b));
@@ -272,15 +305,18 @@ for (const mode of ['default', 'strict', 'loose']) {
             // The same configured comparator, not a standalone mode function.
             return compare({ id: a.id }, { id: b.id });
           }
+
           return undefined;
         },
         { mode }
       );
+
       assert.equal(compare({ selected: user }, { selected: refreshed }), mode === 'loose');
       assert.equal(compare({ selected: user }, { selected: other }), false);
       const equivalent = { ...user, label: 'updated' };
       const a = { selected: user, status: 'open' };
       const b = { selected: equivalent, status: 'closed' };
+
       assert.equal(compare(a, b), false, 'the custom decision must not settle the whole outer record');
       b.status = 'open';
       assert.equal(compare(a, b), true);
@@ -297,16 +333,20 @@ for (const mode of ['default', 'strict', 'loose']) {
           if (a === failureA && b === failureB) {
             throw failure;
           }
+
           if (a === triggerA && b === triggerB) {
             throwsExactly(() => compare({ child: failureA }, { child: failureB }), failure);
+
             return true;
           }
+
           return undefined;
         },
         { mode }
       );
       const a = { nested: { value: 1 }, trigger: triggerA };
       const b = { nested: { value: 2 }, trigger: triggerB };
+
       assert.equal(compare(a, b), false);
       b.nested.value = 1;
       assert.equal(compare(a, b), true);
@@ -322,6 +362,7 @@ test('create: revoked options cannot be revisited and a callback closure remains
     {
       get mode() {
         reads++;
+
         return 'loose';
       }
     },
@@ -329,8 +370,10 @@ test('create: revoked options cannot be revisited and a callback closure remains
   );
   const compare = isEqual.create(() => {
     calls++;
+
     return customAnswer;
   }, options.proxy);
+
   assert.equal(reads, 1);
   assert.equal(calls, 0, 'factory configuration must not probe the callback');
   options.revoke();
@@ -345,10 +388,12 @@ test('create: revoked options cannot be revisited and a callback closure remains
 test('create: two factories keep separate modes and observe input changes between calls', () => {
   const options = { mode: 'strict' };
   const strict = isEqual.create(delegate, options);
+
   options.mode = 'loose';
   const loose = isEqual.create(delegate, options);
   const a = new Map([['item', { value: 1 }]]);
   const b = new Map([['item', { value: '1' }]]);
+
   assert.equal(strict(a, b), false);
   assert.equal(loose(a, b), true);
   b.get('item').value = 2;
@@ -360,10 +405,13 @@ test('create: two factories keep separate modes and observe input changes betwee
 
 test('create: a revoked callback fails on invocation rather than during factory creation', () => {
   const revocable = Proxy.revocable(delegate, {});
+
   revocable.revoke();
   const compare = isEqual.create(revocable.proxy);
+
   assert.equal(typeof compare, 'function');
   throwsType(() => compare({}, {}));
   const fromClass = isEqual.create(class NotCallableWithoutNew {});
+
   throwsType(() => fromClass(1, 1));
 });

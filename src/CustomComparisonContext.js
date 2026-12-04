@@ -16,12 +16,15 @@ class CustomComparisonContext extends ComparisonContext {
     // Pass the original values before unboxing wrappers or calling equals() methods.
     const customizer = this.customizer;
     const result = customizer(left, right);
+
     if (result === true || result === false) {
       return result;
     }
+
     if (result !== undefined) {
       throw new TypeError('Equality customizer must return true, false, or undefined.');
     }
+
     return super.pair(left, right, queue);
   }
 
@@ -29,9 +32,11 @@ class CustomComparisonContext extends ComparisonContext {
     if (node.expanded || !node.valid) {
       return;
     }
+
     if (!compareObjects(node, this, true)) {
       this.invalidate(node);
     }
+
     node.expanded = true;
   }
 }

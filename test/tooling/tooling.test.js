@@ -1,4 +1,5 @@
 'use strict';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +8,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const vm = require('node:vm');
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '../..');
+const scripts = path.join(root, 'scripts');
 const commands = [
   { script: 'benchmark.js', args: ['--samples', '3', '--target-ms', '0.01', '--filter', 'primitive equal'] },
   { script: 'benchmark-memory.js', args: ['--samples', '1', '--size', '3'] },
@@ -18,6 +20,7 @@ const entrySource = 'module.exports = require(' + JSON.stringify(root) + ');\n';
 function fixture(run) {
   const prefix = path.join(os.tmpdir(), 'go-equality-tooling-test-');
   const directory = fs.mkdtempSync(prefix);
+
   try {
     run(directory);
   } finally {
@@ -28,18 +31,22 @@ function fixture(run) {
 
 function write(directory, filename, source) {
   const destination = path.join(directory, filename);
+
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, source);
+
   return destination;
 }
 
 function run(command, directory, args = []) {
-  const result = spawnSync(process.execPath, [path.join(__dirname, command.script), ...command.args, ...args], {
+  const result = spawnSync(process.execPath, [path.join(scripts, command.script), ...command.args, ...args], {
     cwd: directory,
     encoding: 'utf8',
     timeout: 30000
   });
+
   assert.ifError(result.error);
+
   return result;
 }
 
@@ -83,6 +90,7 @@ const baselines = [
       write(directory, 'package/package.json', '{"main":"lib/comparator.cjs","version":"9.8.7"}');
       write(directory, 'package/index.js', 'throw Error("The declared main must take precedence");');
       write(directory, 'package/lib/comparator.cjs', entrySource);
+
       return 'package';
     }
   },
@@ -92,6 +100,7 @@ const baselines = [
     create(directory) {
       write(directory, 'package/package.json', '{"main":"unused.js","version":"9.8.7"}');
       write(directory, 'package/lib/comparator.cjs', entrySource);
+
       return 'package/lib/comparator.cjs';
     }
   },
@@ -101,6 +110,7 @@ const baselines = [
     create(directory) {
       write(directory, 'package/package.json', '{"version":"9.8.6"}');
       write(directory, 'package/index.js', entrySource);
+
       return 'package';
     }
   },
@@ -110,6 +120,7 @@ const baselines = [
     create(directory) {
       write(directory, 'package/package.json', '{"main":"absent.js","version":"9.8.5"}');
       write(directory, 'package/index.js', entrySource);
+
       return 'package';
     }
   },
@@ -119,6 +130,7 @@ const baselines = [
     create(directory) {
       write(directory, 'package/package.json', '\uFEFF{"version":"9.8.4"}');
       write(directory, 'package/index.js', entrySource);
+
       return 'package';
     }
   },
@@ -127,6 +139,7 @@ const baselines = [
     version: null,
     create(directory) {
       write(directory, 'package/index.js', entrySource);
+
       return 'package';
     }
   },
@@ -135,6 +148,7 @@ const baselines = [
     version: null,
     create(directory) {
       write(directory, 'comparator.cjs', entrySource);
+
       return 'comparator.cjs';
     }
   }
@@ -146,17 +160,20 @@ for (const command of commands) {
       fixture((directory) => {
         const location = baseline.create(directory);
         const result = run(command, directory, ['--baseline', location]);
+
         assert.equal(result.status, 0, result.stdout + result.stderr);
         checkReport(command, JSON.parse(result.stdout), baseline.version);
       })
     );
   }
+
   test(command.script + ' preserves errors thrown by the declared package entry', () =>
     fixture((directory) => {
       write(directory, 'package/package.json', '{"main":"entry.cjs","version":"9.8.7"}');
       write(directory, 'package/index.js', entrySource);
       write(directory, 'package/entry.cjs', 'throw Error("Declared entry failed");');
       const result = run(command, directory, ['--baseline', 'package']);
+
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /Declared entry failed/);
     })
@@ -174,6 +191,7 @@ for (const failure of ['throw Error("Comparison worker failed");', 'process.exit
       );
       const output = path.join(directory, 'report.json');
       const result = run(commands[1], directory, ['--baseline', 'package', '--output', output]);
+
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /Worker diagnostic/);
       assert.ok(!fs.existsSync(output), 'Failed measurements must not write a successful report');
@@ -184,8 +202,10 @@ for (const failure of ['throw Error("Comparison worker failed");', 'process.exit
 test('stress.js retains independent-oracle checks without a baseline', () =>
   fixture((directory) => {
     const result = run(commands[2], directory);
+
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const report = JSON.parse(result.stdout);
+
     assert.equal(report.passed, true);
     assert.equal(report.directionalAssertions, 54);
     assert.equal(report.reference, 'independent eager fixed-point oracle');
@@ -199,6 +219,7 @@ for (const command of commands.slice(0, 2)) {
         const entry = write(directory, 'baseline/index.js', entrySource);
         const metadata = write(directory, 'baseline/package.json', '{"version":"9.8.7"}');
         let output = kind === 'metadata' ? metadata : entry;
+
         if (kind === 'symlink' || kind === 'hardlink') {
           output = path.join(directory, 'report.json');
           if (kind === 'symlink') {
@@ -207,29 +228,36 @@ for (const command of commands.slice(0, 2)) {
             } catch (error) {
               if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) {
                 context.skip('Windows requires Developer Mode or symlink privileges for this fixture.');
+
                 return;
               }
+
               throw error;
             }
           } else {
             fs.linkSync(entry, output);
           }
         }
+
         const before = fs.readFileSync(kind === 'metadata' ? metadata : entry);
         const result = run(command, directory, ['--baseline', 'baseline', '--output', output]);
+
         assert.deepEqual(fs.readFileSync(kind === 'metadata' ? metadata : entry), before, 'Input was overwritten');
         assert.notEqual(result.status, 0);
         assert.match(result.stderr, /Benchmark report would overwrite an input/);
       })
     );
   }
+
   test(command.script + ' can replace an existing separate report', () =>
     fixture((directory) => {
       const location = baselines[0].create(directory);
       const output = write(directory, 'report.json', '{"old":true}\n');
       const result = run(command, directory, ['--baseline', location, '--output', output]);
+
       assert.equal(result.status, 0, result.stdout + result.stderr);
       const report = JSON.parse(fs.readFileSync(output, 'utf8'));
+
       assert.deepEqual(report, JSON.parse(result.stdout));
       checkReport(command, report, baselines[0].version);
     })
@@ -243,6 +271,7 @@ test('benchmark.js rejects an empty selection instead of writing an empty succes
       '--output',
       output
     ]);
+
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /No benchmark cases match/);
     assert.ok(!fs.existsSync(output));
@@ -250,11 +279,13 @@ test('benchmark.js rejects an empty selection instead of writing an empty succes
 
 function customBenchmarkFixture(directory, fault) {
   for (const name of ['benchmark-custom.js', 'benchmark-output.js']) {
-    const source = path.join(__dirname, name);
+    const source = path.join(scripts, name);
+
     if (fs.existsSync(source)) {
       write(directory, 'scripts/' + name, fs.readFileSync(source));
     }
   }
+
   write(directory, 'package.json', '{"version":"9.8.7"}');
   write(
     directory,
@@ -267,6 +298,7 @@ function customBenchmarkFixture(directory, fault) {
       'module.exports = { isEqual };'
     ].join('\n')
   );
+
   return path.join(directory, 'scripts/benchmark-custom.js');
 }
 
@@ -277,6 +309,7 @@ for (const file of ['index.js', 'package.json', 'scripts/benchmark-custom.js']) 
       const target = path.join(directory, file);
       const before = fs.readFileSync(target);
       const result = spawnSync(process.execPath, [script, target], { encoding: 'utf8', timeout: 30000 });
+
       assert.ifError(result.error);
       assert.deepEqual(fs.readFileSync(target), before, 'Input was overwritten');
       assert.notEqual(result.status, 0);
@@ -291,6 +324,7 @@ for (const fault of ['ordinary', 'custom', 'created']) {
       const script = customBenchmarkFixture(directory, fault);
       const output = path.join(directory, 'report.json');
       const result = spawnSync(process.execPath, [script, output], { encoding: 'utf8', timeout: 30000 });
+
       assert.ifError(result.error);
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, new RegExp('primitive / ' + fault));
@@ -304,13 +338,16 @@ test('benchmark-custom.js writes a valid report to a separate existing destinati
     const script = customBenchmarkFixture(directory);
     const output = write(directory, 'report.json', '{"old":true}\n');
     const result = spawnSync(process.execPath, [script, output], { encoding: 'utf8', timeout: 30000 });
+
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const report = JSON.parse(fs.readFileSync(output, 'utf8'));
+
     assert.equal(report.results.length, 6);
     for (const row of report.results) {
       assert.deepEqual(Object.keys(row.variants), ['ordinary', 'custom', 'created']);
     }
+
     assert.deepEqual(report, JSON.parse(result.stdout));
   }));
 
@@ -322,6 +359,7 @@ for (const command of commands.slice(0, 2)) {
       const dependency = write(directory, 'baseline/implementation.cjs', entrySource);
       const before = fs.readFileSync(dependency);
       const result = run(command, directory, ['--baseline', 'baseline', '--output', dependency]);
+
       assert.deepEqual(fs.readFileSync(dependency), before, 'Loaded dependency was overwritten');
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /Benchmark report would overwrite an input/);
@@ -344,6 +382,7 @@ function esmBaseline(directory, extension) {
     'baseline/entry.' + extension,
     'export { isEqual } from "./implementation.' + extension + '";\n'
   );
+
   return { entry, dependency };
 }
 
@@ -354,33 +393,40 @@ for (const command of commands.slice(0, 2)) {
         const { entry, dependency } = esmBaseline(directory, extension);
         const before = fs.readFileSync(dependency);
         const result = run(command, directory, ['--baseline', entry, '--output', dependency]);
+
         assert.deepEqual(fs.readFileSync(dependency), before, 'Imported ESM input was overwritten');
         assert.notEqual(result.status, 0);
         assert.match(result.stderr, /Benchmark report would overwrite an input/);
       })
     );
   }
+
   test(command.script + ' preserves a hardlink to a transitive ESM input', () =>
     fixture((directory) => {
       const { entry, dependency } = esmBaseline(directory, 'mjs');
       const output = path.join(directory, 'report.json');
+
       fs.linkSync(dependency, output);
       const before = fs.readFileSync(dependency);
       const result = run(command, directory, ['--baseline', entry, '--output', output]);
+
       assert.deepEqual(fs.readFileSync(dependency), before, 'Aliased ESM input was overwritten');
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /Benchmark report would overwrite an input/);
     })
   );
+
   test(command.script + ' writes a separate report for an ESM baseline', () =>
     fixture((directory) => {
       const { entry, dependency } = esmBaseline(directory, 'mjs');
       const before = fs.readFileSync(dependency);
       const output = write(directory, 'report.json', '{"old":true}\n');
       const result = run(command, directory, ['--baseline', entry, '--output', output]);
+
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.deepEqual(fs.readFileSync(dependency), before);
       const report = JSON.parse(fs.readFileSync(output, 'utf8'));
+
       assert.deepEqual(report, JSON.parse(result.stdout));
       checkReport(command, report, '9.8.7');
     })
@@ -391,9 +437,11 @@ test('benchmark-custom.js preserves a transitive ESM input loaded by its entry',
   fixture((directory) => {
     const script = customBenchmarkFixture(directory);
     const { entry, dependency } = esmBaseline(directory, 'mjs');
+
     write(directory, 'index.js', 'module.exports = require(' + JSON.stringify(entry) + ');\n');
     const before = fs.readFileSync(dependency);
     const result = spawnSync(process.execPath, [script, dependency], { encoding: 'utf8', timeout: 30000 });
+
     assert.ifError(result.error);
     assert.deepEqual(fs.readFileSync(dependency), before, 'Custom benchmark ESM input was overwritten');
     assert.notEqual(result.status, 0);
@@ -405,7 +453,7 @@ function runMatchingAudit(
   entry,
   output,
   mode = 'default',
-  script = path.join(__dirname, 'audit-matching.js')
+  script = path.join(scripts, 'audit-matching.js')
 ) {
   const result = spawnSync(process.execPath, [script, mode, ...(output ? [output] : [])], {
     cwd: directory,
@@ -413,7 +461,9 @@ function runMatchingAudit(
     encoding: 'utf8',
     timeout: 30000
   });
+
   assert.ifError(result.error);
+
   return result;
 }
 
@@ -425,6 +475,7 @@ for (const kind of ['entry', 'metadata', 'hardlink', 'commonjs', 'esm', 'late-es
       let target = entry;
       let output = entry;
       let script;
+
       if (kind === 'metadata') {
         target = output = metadata;
       } else if (kind === 'hardlink') {
@@ -457,12 +508,15 @@ for (const kind of ['entry', 'metadata', 'hardlink', 'commonjs', 'esm', 'late-es
         );
       } else if (kind === 'script') {
         for (const name of ['audit-matching.js', 'benchmark-output.js', 'resolve-library.js']) {
-          write(directory, 'scripts/' + name, fs.readFileSync(path.join(__dirname, name)));
+          write(directory, 'scripts/' + name, fs.readFileSync(path.join(scripts, name)));
         }
+
         script = target = output = path.join(directory, 'scripts/audit-matching.js');
       }
+
       const before = fs.readFileSync(target);
       const result = runMatchingAudit(directory, entry, output, 'default', script);
+
       assert.deepEqual(fs.readFileSync(target), before, 'Audit input was overwritten');
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /report would overwrite an input/);
@@ -476,11 +530,13 @@ for (const selection of ['absolute', 'relative', 'package']) {
       fixture((directory) => {
         const baseline = selection === 'package' ? 'node_modules/test-baseline' : 'baseline';
         const metadata = write(directory, baseline + '/package.json', JSON.stringify({ main }));
+
         write(directory, baseline + '/' + main, entrySource);
         write(directory, path.join(baseline, path.dirname(main), 'package.json'), '{"type":"commonjs"}');
         for (const name of ['audit-matching.js', 'benchmark-output.js', 'resolve-library.js']) {
-          write(directory, 'scripts/' + name, fs.readFileSync(path.join(__dirname, name)));
+          write(directory, 'scripts/' + name, fs.readFileSync(path.join(scripts, name)));
         }
+
         const entry =
           selection === 'package'
             ? 'test-baseline'
@@ -495,6 +551,7 @@ for (const selection of ['absolute', 'relative', 'package']) {
           'default',
           path.join(directory, 'scripts/audit-matching.js')
         );
+
         assert.deepEqual(fs.readFileSync(metadata), before, 'Selected package metadata was overwritten');
         assert.notEqual(result.status, 0);
         assert.match(result.stderr, /report would overwrite an input/);
@@ -506,6 +563,7 @@ for (const selection of ['absolute', 'relative', 'package']) {
           'default',
           path.join(directory, 'scripts/audit-matching.js')
         );
+
         assert.equal(valid.status, 0, valid.stdout + valid.stderr);
         assert.equal(JSON.parse(fs.readFileSync(reportPath, 'utf8')).comparisons, 262144);
         assert.deepEqual(fs.readFileSync(metadata), before);
@@ -518,10 +576,12 @@ for (const selection of ['subpath', 'imports', 'self-reference']) {
   test('audit-matching.js preserves selected metadata for ' + selection, () =>
     fixture((directory) => {
       for (const name of ['audit-matching.js', 'benchmark-output.js', 'resolve-library.js']) {
-        write(directory, 'scripts/' + name, fs.readFileSync(path.join(__dirname, name)));
+        write(directory, 'scripts/' + name, fs.readFileSync(path.join(scripts, name)));
       }
+
       let entry;
       let metadata;
+
       if (selection === 'subpath') {
         entry = 'test-baseline/subdir';
         metadata = write(directory, 'node_modules/test-baseline/package.json', '{}');
@@ -542,6 +602,7 @@ for (const selection of ['subpath', 'imports', 'self-reference']) {
         write(directory, 'lib/index.cjs', entrySource);
         write(directory, 'lib/package.json', '{"type":"commonjs"}');
       }
+
       const before = fs.readFileSync(metadata);
       const result = runMatchingAudit(
         directory,
@@ -550,6 +611,7 @@ for (const selection of ['subpath', 'imports', 'self-reference']) {
         'default',
         path.join(directory, 'scripts/audit-matching.js')
       );
+
       assert.deepEqual(fs.readFileSync(metadata), before, 'Selected package metadata was overwritten');
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /report would overwrite an input/);
@@ -561,6 +623,7 @@ for (const selection of ['subpath', 'imports', 'self-reference']) {
         'default',
         path.join(directory, 'scripts/audit-matching.js')
       );
+
       assert.equal(valid.status, 0, valid.stdout + valid.stderr);
       assert.equal(JSON.parse(fs.readFileSync(reportPath, 'utf8')).comparisons, 262144);
       assert.deepEqual(fs.readFileSync(metadata), before);
@@ -571,11 +634,13 @@ for (const selection of ['subpath', 'imports', 'self-reference']) {
 test('audit-matching.js ignores malformed metadata in a shadowed package', () =>
   fixture((directory) => {
     for (const name of ['audit-matching.js', 'benchmark-output.js', 'resolve-library.js']) {
-      write(directory, 'app/scripts/' + name, fs.readFileSync(path.join(__dirname, name)));
+      write(directory, 'app/scripts/' + name, fs.readFileSync(path.join(scripts, name)));
     }
+
     write(directory, 'app/node_modules/test-baseline/index.js', entrySource);
     write(directory, 'app/node_modules/test-baseline/package.json', '{"main":"index.js"}');
     const shadowed = write(directory, 'node_modules/test-baseline/package.json', '{broken');
+
     for (const output of [undefined, path.join(directory, 'report.json')]) {
       const result = runMatchingAudit(
         directory,
@@ -584,12 +649,15 @@ test('audit-matching.js ignores malformed metadata in a shadowed package', () =>
         'default',
         path.join(directory, 'app/scripts/audit-matching.js')
       );
+
       assert.equal(result.status, 0, result.stdout + result.stderr);
       const report = JSON.parse(result.stdout);
+
       assert.equal(report.comparisons, 262144);
       if (output) {
         assert.deepEqual(JSON.parse(fs.readFileSync(output, 'utf8')), report);
       }
+
       assert.equal(fs.readFileSync(shadowed, 'utf8'), '{broken');
     }
   }));
@@ -601,9 +669,11 @@ for (const mode of ['default', 'strict', 'loose']) {
       const output = write(directory, 'report.json', '{"old":true}\n');
       const before = fs.readFileSync(entry);
       const result = runMatchingAudit(directory, entry, output, mode);
+
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.deepEqual(fs.readFileSync(entry), before);
       const report = JSON.parse(fs.readFileSync(output, 'utf8'));
+
       assert.deepEqual(report, JSON.parse(result.stdout));
       assert.equal(report.mode, mode);
       assert.equal(report.matrices, 65536);
@@ -618,6 +688,7 @@ test('audit-matching.js retains stdout-only reporting without a destination', ()
     const entry = write(directory, 'baseline/index.js', entrySource);
     const before = fs.readFileSync(entry);
     const result = runMatchingAudit(directory, entry);
+
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.deepEqual(fs.readFileSync(entry), before);
     assert.deepEqual(fs.readdirSync(directory), ['baseline']);
@@ -626,8 +697,10 @@ test('audit-matching.js retains stdout-only reporting without a destination', ()
 
 function transitiveMetadataBaseline(directory, kind) {
   const entry = write(directory, 'baseline/index.cjs', 'module.exports = require("./inner/comparator.js");');
+
   write(directory, 'baseline/package.json', '{"main":"index.cjs","version":"9.8.7"}');
   let metadata;
+
   if (kind === 'esm-scope' || kind === 'late-scope') {
     metadata = write(
       directory,
@@ -675,6 +748,7 @@ function transitiveMetadataBaseline(directory, kind) {
     write(directory, 'baseline/inner/node_modules/shared.cjs', entrySource);
   } else {
     const location = kind === 'relative-main' ? 'baseline/bridge' : 'baseline/node_modules/bridge';
+
     write(
       directory,
       'baseline/index.cjs',
@@ -683,10 +757,12 @@ function transitiveMetadataBaseline(directory, kind) {
     metadata = write(directory, location + '/package.json', '{"main":"../shared.cjs"}');
     write(directory, location + '/../shared.cjs', entrySource);
   }
+
   return { entry, metadata };
 }
 
 const metadataCommands = [...commands.slice(0, 2), { script: 'audit-matching.js' }];
+
 function runMetadataCommand(command, directory, entry, output) {
   return command.script === 'audit-matching.js'
     ? runMatchingAudit(directory, entry, output)
@@ -701,8 +777,10 @@ for (const command of metadataCommands) {
         const before = fs.readFileSync(metadata);
         const reportPath = write(directory, 'report.json', '{"old":true}');
         const valid = runMetadataCommand(command, directory, entry, reportPath);
+
         assert.equal(valid.status, 0, valid.stdout + valid.stderr);
         const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+
         assert.deepEqual(report, JSON.parse(valid.stdout));
         if (command.script === 'audit-matching.js') {
           assert.equal(report.comparisons, 262144);
@@ -710,21 +788,26 @@ for (const command of metadataCommands) {
         } else {
           checkReport(command, report, '9.8.7');
         }
+
         assert.deepEqual(fs.readFileSync(metadata), before);
         const result = runMetadataCommand(command, directory, entry, metadata);
+
         assert.deepEqual(fs.readFileSync(metadata), before, 'Transitive package metadata was overwritten');
         assert.notEqual(result.status, 0);
         assert.match(result.stderr, /report would overwrite an input/);
       })
     );
   }
+
   test(command.script + ' preserves a hardlink to transitive metadata', () =>
     fixture((directory) => {
       const { entry, metadata } = transitiveMetadataBaseline(directory, 'esm-scope');
       const output = path.join(directory, 'report.json');
+
       fs.linkSync(metadata, output);
       const before = fs.readFileSync(metadata);
       const result = runMetadataCommand(command, directory, entry, output);
+
       assert.deepEqual(fs.readFileSync(metadata), before, 'Aliased transitive package metadata was overwritten');
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /report would overwrite an input/);
@@ -736,17 +819,22 @@ test('benchmark.js preserves a symlink to transitive metadata', (context) =>
   fixture((directory) => {
     const { entry, metadata } = transitiveMetadataBaseline(directory, 'esm-scope');
     const output = path.join(directory, 'report.json');
+
     try {
       fs.symlinkSync(metadata, output);
     } catch (error) {
       if (process.platform === 'win32' && ['EPERM', 'EACCES'].includes(error.code)) {
         context.skip('Windows requires Developer Mode or symlink privileges for this fixture.');
+
         return;
       }
+
       throw error;
     }
+
     const before = fs.readFileSync(metadata);
     const result = runMetadataCommand(metadataCommands[0], directory, entry, output);
+
     assert.deepEqual(fs.readFileSync(metadata), before, 'Aliased transitive package metadata was overwritten');
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /report would overwrite an input/);
@@ -756,9 +844,11 @@ test('benchmark-custom.js preserves transitive metadata', () =>
   fixture((directory) => {
     const script = customBenchmarkFixture(directory);
     const { entry, metadata } = transitiveMetadataBaseline(directory, 'esm-scope');
+
     write(directory, 'index.js', 'module.exports = require(' + JSON.stringify(entry) + ');');
     const before = fs.readFileSync(metadata);
     const result = spawnSync(process.execPath, [script, metadata], { encoding: 'utf8', timeout: 30000 });
+
     assert.ifError(result.error);
     assert.deepEqual(fs.readFileSync(metadata), before, 'Transitive package metadata was overwritten');
     assert.notEqual(result.status, 0);
@@ -768,6 +858,7 @@ test('benchmark-custom.js preserves transitive metadata', () =>
 test('benchmark.js ignores inactive import targets when protecting metadata', () =>
   fixture((directory) => {
     const { entry, metadata } = transitiveMetadataBaseline(directory, 'imports-main');
+
     write(
       directory,
       'baseline/inner/package.json',
@@ -780,6 +871,7 @@ test('benchmark.js ignores inactive import targets when protecting metadata', ()
     const before = fs.readFileSync(metadata);
     const output = path.join(directory, 'report.json');
     const result = runMetadataCommand(metadataCommands[0], directory, entry, output);
+
     assert.equal(result.status, 0, result.stdout + result.stderr);
     checkReport(metadataCommands[0], JSON.parse(fs.readFileSync(output, 'utf8')), '9.8.7');
     assert.deepEqual(fs.readFileSync(metadata), before);
@@ -788,6 +880,7 @@ test('benchmark.js ignores inactive import targets when protecting metadata', ()
 test('benchmark.js ignores inactive import targets after wildcard substitution', () =>
   fixture((directory) => {
     const { entry, metadata } = transitiveMetadataBaseline(directory, 'imports-main');
+
     write(directory, 'baseline/inner/comparator.cjs', 'module.exports = require("#file:bridge");');
     write(
       directory,
@@ -802,6 +895,7 @@ test('benchmark.js ignores inactive import targets after wildcard substitution',
     const before = fs.readFileSync(metadata);
     const output = path.join(directory, 'report.json');
     const result = runMetadataCommand(metadataCommands[0], directory, entry, output);
+
     assert.equal(result.status, 0, result.stdout + result.stderr);
     checkReport(metadataCommands[0], JSON.parse(fs.readFileSync(output, 'utf8')), '9.8.7');
     assert.deepEqual(fs.readFileSync(metadata), before);
@@ -809,22 +903,27 @@ test('benchmark.js ignores inactive import targets after wildcard substitution',
 
 test('declaration checks reject dependencies on browser and contributor globals', () =>
   fixture((directory) => {
-    const checkConsumerTypes = require('./consumer-types');
+    const checkConsumerTypes = require('../../scripts/consumer-types');
     const entry = path.join(directory, 'node_modules/go-equality');
+
     write(directory, 'package.json', '{"private":true}');
-    const { consumerManifest, writeFunctionEntries } = require('./package-layout');
+    const { consumerManifest, writeFunctionEntries } = require('../../scripts/package-layout');
+
     write(directory, 'node_modules/go-equality/package.json', JSON.stringify(consumerManifest()));
     for (const filename of ['index.js', 'index.d.ts']) {
       fs.copyFileSync(path.join(root, filename), path.join(entry, filename));
     }
+
     fs.mkdirSync(path.join(entry, 'src'));
     for (const filename of fs.readdirSync(path.join(root, 'src')).filter((name) => name.endsWith('.js'))) {
       fs.copyFileSync(path.join(root, 'src', filename), path.join(entry, 'src', filename));
     }
+
     writeFunctionEntries(entry);
     write(directory, 'node_modules/@types/contributor/index.d.ts', 'declare interface ContributorOnly {}');
     assert.doesNotThrow(() => checkConsumerTypes(directory, [process.execPath], [process.execPath]));
     const declaration = fs.readFileSync(path.join(entry, 'index.d.ts'), 'utf8');
+
     for (const type of ['Window', 'ContributorOnly']) {
       fs.writeFileSync(path.join(entry, 'index.d.ts'), declaration + '\nexport type AmbientProbe = ' + type + ';\n');
       assert.throws(
@@ -844,15 +943,18 @@ function consumerCleanupProbe(stage, primary, cleanupErrors, failWork = true) {
   const remove = (directory) => {
     removals.push(directory);
     const index = directory === consumerDirectory ? 0 : 1;
+
     if (index < cleanupErrors.length) {
       throw cleanupErrors[index];
     }
   };
+
   const work = () => {
     if (failWork) {
       throw primary;
     }
   };
+
   const fakeFs = {
     mkdtempSync: (prefix) => (prefix.includes('consumer') ? consumerDirectory : packageDirectory),
     mkdirSync() {},
@@ -862,13 +964,14 @@ function consumerCleanupProbe(stage, primary, cleanupErrors, failWork = true) {
       if (stage === 'package' || stage === 'discovery') {
         work();
       }
+
       return [];
     }
   };
   const fixture = { consumer: consumerDirectory, entry: consumerDirectory, cleanup: () => remove(consumerDirectory) };
   const script =
     stage === 'setup' ? 'consumer-package.js' : 'test-' + (stage === 'discovery' ? 'artifacts' : stage) + '.js';
-  const filename = path.join(__dirname, script);
+  const filename = path.join(scripts, script);
   const module = { exports: {} };
   const stubs = {
     'node:fs': fakeFs,
@@ -876,6 +979,7 @@ function consumerCleanupProbe(stage, primary, cleanupErrors, failWork = true) {
     'node:child_process': {
       spawnSync() {
         work();
+
         return { status: 0, stdout: '', stderr: '' };
       }
     },
@@ -890,16 +994,18 @@ function consumerCleanupProbe(stage, primary, cleanupErrors, failWork = true) {
   let failed = false;
   let error;
   let result;
+
   try {
     vm.runInNewContext(
       fs.readFileSync(filename, 'utf8'),
       {
         module,
-        __dirname,
+        __dirname: scripts,
         __filename: filename,
         process: { execPath: process.execPath, env: { npm_execpath: 'npm-cli.js' }, stdout: { write() {} } },
         console: { log() {} },
-        require: (name) => (Object.hasOwn(stubs, name) ? stubs[name] : require(name))
+        require: (name) =>
+          Object.hasOwn(stubs, name) ? stubs[name] : require(name.startsWith('./') ? path.resolve(scripts, name) : name)
       },
       { filename }
     );
@@ -910,6 +1016,7 @@ function consumerCleanupProbe(stage, primary, cleanupErrors, failWork = true) {
     failed = true;
     error = caught;
   }
+
   return { failed, error, result, removals, consumerDirectory, packageDirectory };
 }
 
@@ -917,6 +1024,7 @@ for (const stage of ['setup', 'types', 'artifacts', 'discovery', 'memory', 'pack
   test(stage + ' preserves the original failure when consumer cleanup succeeds', () => {
     const primary = new Error('Injected check failure');
     const result = consumerCleanupProbe(stage, primary, []);
+
     assert.equal(result.failed, true);
     assert.equal(result.error, primary);
     assert.deepEqual(
@@ -924,13 +1032,17 @@ for (const stage of ['setup', 'types', 'artifacts', 'discovery', 'memory', 'pack
       stage === 'package' ? [result.consumerDirectory, result.packageDirectory] : [result.consumerDirectory]
     );
   });
+
   test(stage + ' preserves check and cleanup failures and attempts every cleanup', () => {
     for (const primary of [new Error('Injected check failure'), undefined, null, false, 0, '']) {
       const cleanupErrors = [Object.assign(new Error('Injected busy consumer directory'), { code: 'EBUSY' })];
+
       if (stage === 'package') {
         cleanupErrors.push(new Error('Injected busy package directory'));
       }
+
       const result = consumerCleanupProbe(stage, primary, cleanupErrors);
+
       assert.equal(result.failed, true);
       assert.equal(result.error.name, 'AggregateError');
       assert.deepEqual(Array.from(result.error.errors), [primary, ...cleanupErrors]);
@@ -945,10 +1057,12 @@ for (const stage of ['setup', 'types', 'artifacts', 'discovery', 'memory', 'pack
 for (const stage of ['types', 'artifacts', 'memory']) {
   test(stage + ' cleans up successful checks and fails if cleanup alone fails', () => {
     const valid = consumerCleanupProbe(stage, undefined, [], false);
+
     assert.equal(valid.failed, false, valid.error?.stack);
     assert.deepEqual(valid.removals, [valid.consumerDirectory]);
     const cleanupError = new Error('Injected cleanup failure');
     const failed = consumerCleanupProbe(stage, undefined, [cleanupError], false);
+
     assert.equal(failed.failed, true);
     assert.equal(failed.error, cleanupError);
     assert.deepEqual(failed.removals, [failed.consumerDirectory]);
@@ -957,6 +1071,7 @@ for (const stage of ['types', 'artifacts', 'memory']) {
 
 test('successful consumer setup transfers cleanup ownership to the caller', () => {
   const result = consumerCleanupProbe('setup', undefined, [], false);
+
   assert.equal(result.failed, false, result.error?.stack);
   assert.deepEqual(result.removals, []);
   result.result.cleanup();

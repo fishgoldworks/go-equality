@@ -8,8 +8,8 @@ node_modules/
 /package/
 
 # Build staging and temporary files
-/.go-equality-build-*/
 .tmp/
+/.go-equality-build-*/
 temp/
 
 # Coverage and local test results
@@ -21,6 +21,9 @@ temp/
 # Historical records and third-party material
 /CHANGELOG.md
 /LICENSE.md
+
+# Byte-identical shared checker; update at its canonical owner.
+/scripts/lib/check-library-readme.cjs
 
 # Editor and operating-system files
 .DS_Store

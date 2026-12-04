@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,6 +7,7 @@ const { consumerEngines } = require('./package-layout');
 
 function publicCallForms(api) {
   const functions = Object.entries(api).filter(([, value]) => typeof value === 'function');
+
   return functions
     .map(([name]) => name)
     .concat(
@@ -20,6 +22,7 @@ function publicCallForms(api) {
 function renderDocument(template, metadata, api, templateName, engines) {
   const names = publicCallForms(api);
   const minimumNode = /^>=(\d+\.\d+\.\d+)$/.exec(engines.node);
+
   assert.ok(minimumNode, 'The README template expects a single minimum Node version.');
   const fields = {
     VERSION: metadata.version,
@@ -32,8 +35,10 @@ function renderDocument(template, metadata, api, templateName, engines) {
   const source = template.replace(/\r\n/g, '\n').replace(/\{\{([A-Z_]+)\}\}/g, (_, field) => {
     assert.ok(Object.hasOwn(fields, field), 'Unknown template field: ' + field);
     assert.equal(typeof fields[field], 'string', 'Missing metadata for ' + field);
+
     return fields[field];
   });
+
   assert.equal(source.split('{{TOC}}').length, 2, 'The template must contain exactly one table-of-contents field.');
 
   const contents = [];
@@ -43,25 +48,33 @@ function renderDocument(template, metadata, api, templateName, engines) {
   let includeContents = false;
   let includeApi = false;
   let currentApi;
+
   for (const line of source.split('\n')) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+
     if (fence) {
       if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) {
         fence = undefined;
       }
+
       continue;
     }
+
     if (marker) {
       fence = marker[1];
       continue;
     }
+
     if (line === '{{TOC}}') {
       includeContents = true;
       continue;
     }
+
     const alias = /^Also exported as \[`([\w.$]+)`\]\(#([^)]+)\)\.$/.exec(line);
+
     if (includeApi && currentApi && alias) {
       const resolve = (name) => name.split('.').reduce((value, part) => value?.[part], api);
+
       assert.ok(typeof resolve(alias[1]) === 'function', 'A direct import must name a public function: ' + alias[1]);
       assert.equal(
         resolve(alias[1]),
@@ -71,10 +84,13 @@ function renderDocument(template, metadata, api, templateName, engines) {
       assert.equal(alias[2], currentApi.anchor, 'An alias must link to its own reference section: ' + alias[1]);
       documented.push(alias[1]);
     }
+
     const heading = /^(#{1,6}) (.+)$/.exec(line);
+
     if (!heading) {
       continue;
     }
+
     const level = heading[1].length;
     const title = heading[2];
     const anchor = title
@@ -83,6 +99,7 @@ function renderDocument(template, metadata, api, templateName, engines) {
       .replace(/[^\p{L}\p{N}\s_-]/gu, '')
       .replace(/ /g, '-');
     const count = anchors.get(anchor) || 0;
+
     anchors.set(anchor, count + 1);
     if (level === 2 && title === 'Equality') {
       includeApi = true;
@@ -90,17 +107,22 @@ function renderDocument(template, metadata, api, templateName, engines) {
       includeApi = false;
       currentApi = undefined;
     }
+
     if (includeApi && level === 3) {
       const signature = /^`([\w.$]+)\(.*\)`$/.exec(title);
+
       assert.ok(signature, 'Public API headings must include a signature: ' + title);
       currentApi = { name: signature[1], anchor: anchor + (count ? '-' + count : '') };
       documented.push(currentApi.name);
     }
+
     const selectedSubsection = level === 3 && ['Supported types', 'Custom equality'].includes(title);
+
     if (includeContents && (level === 2 || (templateName === 'API' && selectedSubsection))) {
       contents.push('  '.repeat(level - 2) + '- [' + title + '](#' + anchor + (count ? '-' + count : '') + ')');
     }
   }
+
   if (templateName === 'API') {
     assert.deepEqual(
       [...documented].sort(),
@@ -108,6 +130,7 @@ function renderDocument(template, metadata, api, templateName, engines) {
       'Documentation must cover all public call forms exactly once.'
     );
   }
+
   return source
     .replace('{{TOC}}', () => contents.join('\n'))
     .replace(
@@ -120,8 +143,10 @@ function renderDocuments(templates, metadata, api, engines = consumerEngines) {
   const reference = renderDocument(templates.API, metadata, api, 'API', engines);
   const section = reference.split('## API summary\n')[1]?.split('\n## ')[0];
   const summary = section?.match(/^\|[^\n]+\n(?:\|[^\n]+\n)+/m)?.[0].trimEnd();
+
   assert.ok(summary, 'The API reference must contain an API summary table.');
   const documented = [...summary.matchAll(/\[`([\w.$]+)(?:\([^`]*)?`\]\(#[^)]+\)/g)].map((match) => match[1]);
+
   assert.deepEqual(
     documented.sort(),
     publicCallForms(api).sort(),
@@ -133,6 +158,7 @@ function renderDocuments(templates, metadata, api, engines = consumerEngines) {
     'The README must contain exactly one API summary field.'
   );
   const overview = templates.README.replace('{{API_SUMMARY}}', () => summary.replace(/\]\(#/g, '](docs/API.md#'));
+
   return {
     'README.md': renderDocument(overview, metadata, api, 'README', engines),
     'docs/API.md': reference
@@ -142,14 +168,17 @@ function renderDocuments(templates, metadata, api, engines = consumerEngines) {
 module.exports = renderDocuments;
 if (require.main === module) {
   const args = process.argv.slice(2);
+
   assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--check'), 'Usage: node scripts/docs.js [--check]');
   const root = path.resolve(__dirname, '..');
   const templates = Object.fromEntries(
     ['README', 'API'].map((name) => [name, fs.readFileSync(path.join(__dirname, name + '.template.md'), 'utf8')])
   );
   const documents = renderDocuments(templates, require('../package.json'), require('../index.js'));
+
   for (const [name, text] of Object.entries(documents)) {
     const file = path.join(root, name);
+
     if (args[0] === '--check') {
       assert.ok(
         fs.existsSync(file) && fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') === text,
@@ -160,6 +189,7 @@ if (require.main === module) {
       fs.writeFileSync(file, text);
     }
   }
+
   console.log(
     args[0] === '--check'
       ? 'Generated documentation is current.'

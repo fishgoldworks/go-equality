@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -11,8 +12,10 @@ const ComparisonContext = require('../src/ComparisonContext');
 test('a previously invalidated dependency cannot be accepted by another pair', () => {
   const context = new ComparisonContext('default');
   const dependency = context.pair({ value: 1 }, { value: 2 });
+
   context.expand(dependency);
   const parent = context.pair({}, {});
+
   assert.equal(context.require(parent, dependency), false);
 });
 
@@ -20,6 +23,7 @@ for (const [name, compare] of Object.entries(api)) {
   test(name + ': binary length is rechecked after a getter resizes the backing store', () => {
     const left = new ArrayBuffer(4, { maxByteLength: 8 });
     const right = new ArrayBuffer(4, { maxByteLength: 8 });
+
     // Both buffers initially have the same zero-filled payload. The getter
     // changes the right buffer after default/loose classification cached its
     // length. A prefix-only byte comparison would incorrectly accept the pair.
@@ -27,6 +31,7 @@ for (const [name, compare] of Object.entries(api)) {
     Object.defineProperty(left, 'equals', {
       get() {
         right.resize(8);
+
         return undefined;
       }
     });
@@ -91,6 +96,7 @@ test('the public API works without optional native capabilities', () => {
     encoding: 'utf8',
     timeout: 10000
   });
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });

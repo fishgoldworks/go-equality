@@ -1,4 +1,5 @@
 'use strict';
+
 // Executed from an isolated installation on every supported CommonJS runtime.
 const assert = require('assert');
 const entry = 'go-equality';
@@ -6,6 +7,7 @@ const rootFile = require.resolve(entry);
 const names = ['isEqual', 'isStrictEqual', 'isLooseEqual'];
 const functions = names.map(function (name) {
   let fn;
+
   assert.doesNotThrow(function () {
     fn = require(entry + '/' + name);
   }, 'The installed function subpath must resolve: ' + name);
@@ -21,9 +23,11 @@ const functions = names.map(function (name) {
     'Importing must not add default properties'
   );
   assert.strictEqual(require.cache[rootFile], undefined, 'Focused imports must not load the root aggregator');
+
   return fn;
 });
 const api = require(entry);
+
 functions.forEach(function (fn, index) {
   assert.strictEqual(fn, api[names[index]], 'Root and focused imports must share function identity');
   assert.strictEqual(fn({ values: [1, 2] }, { values: [1, 2] }), true);
@@ -42,6 +46,7 @@ functions.forEach(function (fn, index) {
   }, TypeError);
 });
 const isEqual = functions[0];
+
 assert.strictEqual(isEqual.strict, functions[1]);
 assert.strictEqual(isEqual.loose, functions[2]);
 assert.strictEqual(isEqual.custom, api.isEqual.custom);
@@ -64,6 +69,7 @@ assert.strictEqual(
   true
 );
 const version = process.versions.node.split('.').map(Number);
+
 if (version[0] > 12 || (version[0] === 12 && version[1] >= 7)) {
   ['go-equality/src/isEqual.js', 'go-equality/isEqual.js', 'go-equality/isEqual/custom'].forEach(function (specifier) {
     assert.throws(function () {
@@ -71,4 +77,5 @@ if (version[0] > 12 || (version[0] === 12 && version[1] >= 7)) {
     }, Error);
   });
 }
+
 console.log('Installed CommonJS function subpaths, identity, behaviour and encapsulation passed.');

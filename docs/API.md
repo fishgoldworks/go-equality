@@ -4,7 +4,7 @@
 
 [← Back to README](../README.md)
 
-Full API documentation for [go-equality 2.1.0](../CHANGELOG.md).
+Full API documentation for [go-equality 2.2.0](../CHANGELOG.md).
 
 [Runtime support](../README.md#runtime-support)
 
@@ -71,9 +71,9 @@ Compare a saved record with a fresh copy, then with an edited copy:
 
 <!-- prettier-ignore -->
 ```javascript
-const saved = { user: { id: 1, name: 'Alex' } };
-const unchanged = { user: { id: 1, name: 'Alex' } };
-const edited = { user: { id: 1, name: 'Sam' } };
+const saved = { items: [1, 2] };
+const unchanged = { items: [1, 2] };
+const edited = { items: [1, 3] };
 
 isEqual(saved, unchanged);                 // => true
 isEqual(saved, edited);                    // => false
@@ -442,36 +442,36 @@ An omitted or `undefined` `mode` selects `'default'`. See [caller customisers](#
 
 **Examples**
 
-Compare user selections by ID while ignoring refreshed display names. Accepting a user-reference pair skips its other properties:
+Compare selections by item ID. The customiser can accept a pair of items even if their labels differ.
 
 <!-- prettier-ignore -->
 ```javascript
-class UserReference {
-  constructor(id, displayName) {
+class Item {
+  constructor(id, label) {
     this.id = id;
-    this.displayName = displayName;
+    this.label = label;
   }
 }
 
-function compareUsers(left, right) {
-  if (left instanceof UserReference && right instanceof UserReference) {
+function compareItems(left, right) {
+  if (left instanceof Item && right instanceof Item) {
     return left.id === right.id;
   }
   return undefined;
 }
 
-const sameSelection = isEqual.create(compareUsers);
-const saved = new UserReference('user-42', 'Alex Kim');
-const refreshed = new UserReference('user-42', 'Alex K.');
-const reassigned = new UserReference('user-99', 'Sam Lee');
+const sameSelection = isEqual.create(compareItems);
+const saved = new Item(1, 'Draft');
+const renamed = new Item(1, 'Ready');
+const other = new Item(2, 'Ready');
 
-sameSelection(saved, refreshed);                 // => true
-sameSelection(saved, reassigned);                // => false
-isEqual(saved, refreshed);                       // => false
-typeof sameSelection === 'function';             // => true
+sameSelection(saved, renamed);         // => true
+sameSelection(saved, other);           // => false
+isEqual(saved, renamed);               // => false
+typeof sameSelection === 'function';   // => true
 ```
 
-This rule detects changes to a selection, not to the complete user record. A UI that displays the name must still refresh when the name changes.
+Use standard comparison when a change to the label should count.
 
 The selected mode is captured when the comparator is created:
 
@@ -716,7 +716,7 @@ You can pass a customiser for a particular comparison or define an `equals(other
 
 Use a customiser when you have a **partial rule** for certain values and want the library to compare the surrounding structure. If your own function already compares the complete inputs and always returns the boolean answer you need, call it directly; passing it through [`isEqual.custom()`](#isequalcustomvalue-other-customizer-options) adds little value.
 
-For example, a product-search form may deliberately treat its search text and category labels case-insensitively, while still requiring its stock filter to match:
+For example, compare the text and labels in two settings objects without regard to letter case. The `enabled` values must still match.
 
 <!-- prettier-ignore -->
 ```javascript
@@ -729,18 +729,18 @@ function ignoreCase(left, right) {
 }
 
 const saved = {
-  search: 'Laptop',
-  categories: ['Electronics', 'Computers'],
-  inStockOnly: true
+  text: 'Hello',
+  labels: ['Blue'],
+  enabled: true
 };
 const current = {
-  search: 'laptop',
-  categories: ['electronics', 'COMPUTERS'],
-  inStockOnly: true
+  text: 'hello',
+  labels: ['blue'],
+  enabled: true
 };
-const changed = { ...current, inStockOnly: false };
+const changed = { ...current, enabled: false };
 
-// The partial rule cannot compare whole filter objects by itself.
+// The partial rule leaves the settings objects to standard comparison.
 ignoreCase(saved, current) === undefined;    // => true
 
 isEqual(saved, current);                     // => false
@@ -748,22 +748,22 @@ isEqual.custom(saved, current, ignoreCase);  // => true
 isEqual.custom(saved, changed, ignoreCase);  // => false
 
 // Capture the same rule and strict fallback for repeated comparisons.
-const sameFilters = isEqual.create(ignoreCase, { mode: 'strict' });
-sameFilters(saved, current);                 // => true
-sameFilters(saved, changed);                 // => false
+const sameSettings = isEqual.create(ignoreCase, { mode: 'strict' });
+sameSettings(saved, current);                // => true
+sameSettings(saved, changed);                // => false
 ```
 
-The library walks through objects and arrays and matches `Map`/`Set` entries. Your customiser decides equality for the value pairs it receives. In this example, it leaves the filter objects, category arrays, and booleans to normal comparison and accepts strings that differ only in case.
+The library walks through objects and arrays and matches `Map` and `Set` entries. Here the customiser leaves the settings objects, label arrays and booleans to standard comparison and accepts strings that differ only in case.
 
 Here is how the rule applies to each kind of value in the example. **Callback order and call counts can vary.**
 
-| Values being compared          | Customiser result | Resulting work                                                            |
-| ------------------------------ | ----------------- | ------------------------------------------------------------------------- |
-| The two filter objects         | `undefined`       | Apply the selected mode's structural checks and compare their properties. |
-| `'Laptop'` and `'laptop'`      | `true`            | Accept this string pair.                                                  |
-| The two category arrays        | `undefined`       | Compare array structure and elements.                                     |
-| Corresponding category strings | `true`            | Accept those string pairs.                                                |
-| Stock-filter booleans          | `undefined`       | Apply normal boolean equality; `true` and `false` differ.                 |
+| Values being compared    | Customiser result | Resulting work                                                            |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------- |
+| The two settings objects | `undefined`       | Apply the selected mode's structural checks and compare their properties. |
+| `'Hello'` and `'hello'`  | `true`            | Accept this string pair.                                                  |
+| The two label arrays     | `undefined`       | Compare array structure and elements.                                     |
+| `'Blue'` and `'blue'`    | `true`            | Accept this string pair.                                                  |
+| The `enabled` values     | `undefined`       | Compare the booleans using the selected mode.                             |
 
 **Returning `true` for an object pair accepts that whole pair without visiting its children.** Returning `false` rejects that pair; it does not request fallback. Returning `undefined` allows normal comparison, which may reach nested values. The final result of [`.custom()`](#isequalcustomvalue-other-customizer-options) is always a boolean when it completes normally; [`.create()`](#isequalcreatecustomizer-options) instead returns a configured comparator function.
 

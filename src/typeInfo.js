@@ -20,6 +20,7 @@ const sharedLength =
 const dateValue = Date.prototype.getTime;
 const regexpSource = getter(RegExp.prototype, 'source');
 const regexpFlags = [];
+
 for (const [name, flag] of [
   ['hasIndices', 'd'],
   ['global', 'g'],
@@ -31,6 +32,7 @@ for (const [name, flag] of [
   ['sticky', 'y']
 ]) {
   const read = optionalGetter(RegExp.prototype, name);
+
   if (read) {
     regexpFlags.push(read);
   } else {
@@ -46,6 +48,7 @@ for (const [name, flag] of [
     }
   }
 }
+
 const missingRegExpFlags = regexpFlags.indexOf(null) !== -1;
 const unboxers = {
   Number: Number.prototype.valueOf,
@@ -53,9 +56,11 @@ const unboxers = {
   Boolean: Boolean.prototype.valueOf,
   Symbol: Symbol.prototype.valueOf
 };
+
 if (typeof BigInt === 'function') {
   // A missing own method must not fall through to Object.prototype.valueOf.
   const descriptor = Object.getOwnPropertyDescriptor(BigInt.prototype, 'valueOf');
+
   if (descriptor && typeof descriptor.value === 'function') {
     unboxers.BigInt = descriptor.value;
   }
@@ -63,6 +68,7 @@ if (typeof BigInt === 'function') {
 
 function optionalGetter(prototype, name) {
   const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+
   return descriptor && typeof descriptor.get === 'function' ? descriptor.get : null;
 }
 
@@ -70,12 +76,15 @@ function flagBits(value) {
   if (missingRegExpFlags) {
     return null;
   }
+
   let flags = 0;
+
   for (let i = 0; i < regexpFlags.length; i++) {
     if (regexpFlags[i].call(value)) {
       flags |= 1 << i;
     }
   }
+
   return flags;
 }
 
@@ -83,6 +92,7 @@ function intrinsicInfo(value, name) {
   if (hasOwn.call(unboxers, name)) {
     return { kind: name, boxed: true, value: unboxers[name].call(value) };
   }
+
   switch (name) {
     case 'Map':
       return { kind: name, size: mapSize.call(value) };
@@ -110,6 +120,7 @@ function tryIntrinsic(value, name) {
     if (error instanceof TypeError) {
       return null;
     }
+
     throw error;
   }
 }
@@ -124,12 +135,16 @@ function typeInfo(value) {
   if (Array.isArray(value)) {
     return ARRAY;
   }
+
   if (ArrayBuffer.isView(value)) {
     const name = typedName.call(value);
+
     return name ? { kind: 'TypedArray', name } : DATA_VIEW;
   }
+
   const tag = objectToString.call(value).slice(8, -1);
   const intrinsic = tryIntrinsic(value, tag);
+
   if (intrinsic) {
     return intrinsic;
   }
@@ -141,19 +156,25 @@ function typeInfo(value) {
       if (name === tag) {
         continue;
       }
+
       const found = tryIntrinsic(value, name);
+
       if (found) {
         return found;
       }
     }
+
     return OPAQUE;
   }
+
   if (tag === 'Object') {
     return OBJECT;
   }
+
   if (tag === 'Arguments') {
     return ARGUMENTS;
   }
+
   return OPAQUE;
 }
 
