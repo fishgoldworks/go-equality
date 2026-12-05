@@ -22,7 +22,7 @@ The **fallback mode** supplies the standard comparison rules used when your cust
 
 | API                                                                                                  | Description                                                                                                                                                                                            | Returns                                                                                                                                                                                           |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`isEqual(value, other)`](#isequalvalue-other)                                                       | Checks whether two values are deeply equal. Primitive wrappers are compared by their contained values. For example, `new Number(1)` is considered equal to the primitive number `1`.                   | **`boolean`**<br><br>`true` if the values are deeply equal; otherwise `false`.                                                                                                                    |
+| [`isEqual(value, other)`](#isequalvalue-other)                                                       | Checks whether two values are deeply equal. Primitive types must match after unwrapping primitive wrapper objects.                                                                                     | **`boolean`**<br><br>`true` if the values are deeply equal; otherwise `false`.                                                                                                                    |
 | [`isEqual.strict(value, other)`](#isequalstrictvalue-other)                                          | Checks whether two values are deeply equal, preserving primitive types and distinguishing wrapper objects from primitive values.<br><br>Also exported as [`isStrictEqual`](#isequalstrictvalue-other). | **`boolean`**<br><br>`true` if the values are deeply equal under strict comparison rules; otherwise `false`.                                                                                      |
 | [`isEqual.loose(value, other)`](#isequalloosevalue-other)                                            | Checks whether two values are deeply equal, allowing primitive conversions such as `1` matching `'1'`.<br><br>Also exported as [`isLooseEqual`](#isequalloosevalue-other).                             | **`boolean`**<br><br>`true` if the values are deeply equal under loose comparison rules; otherwise `false`.                                                                                       |
 | [`isEqual.custom(value, other, customizer, options?)`](#isequalcustomvalue-other-customizer-options) | Checks whether two values are deeply equal, using your callback to customise individual comparisons.                                                                                                   | **`boolean`**<br><br>`true` if the values are equal under the custom rules and fallback mode; otherwise `false`.                                                                                  |
@@ -40,7 +40,7 @@ Checks whether two values are deeply equal.
 
 For arrays and supported objects, it compares their contents, including nested values. Two separate objects can therefore compare equal when their contents match. In default mode, a `Number` object created with `new Number(1)` is considered equal to the primitive number `1`.
 
-After extracting wrapper values, primitive types must match: the number `1` does not equal the string `'1'`. Objects normally need matching constructors and own property keys and values, including non-enumerable and symbol-keyed properties. Supported built-ins also compare their relevant contents; `Map` and `Set` values do not need the same insertion order. See [custom equality](#custom-equality) for the `equals()` methods that can override these checks.
+After extracting wrapper values, primitive types must match: the number `1` does not equal the string `'1'`. Objects normally need matching constructors and own property keys and values, including non-enumerable and symbol-keyed properties. Supported built-ins also compare their relevant contents; `Map` and `Set` values do not need the same insertion order. See [custom equality](#custom-equality) for the [`equals()`](#instance-equality-hooks) methods that can override these checks.
 
 **Parameters**
 
@@ -53,7 +53,7 @@ After extracting wrapper values, primitive types must match: the number `1` does
 
 **Errors**
 
-- `TypeError` if an invoked `equals()` method returns a non-boolean.
+- `TypeError` if an invoked [`equals()`](#instance-equality-hooks) method returns a non-boolean.
 - Errors from getters, proxy traps, invoked methods and invalid binary views are passed through to the caller.
 
 A normal mismatch returns `false`; see [errors and supported inputs](#errors-and-supported-inputs).
@@ -126,7 +126,7 @@ isEqual(Object(1n), 1n);                   // => true
 
 `Number`, `String`, `Boolean`, `BigInt` and `Symbol` wrappers use their primitive values. `NaN` equals `NaN`, and positive and negative zero are equal.
 
-Only the wrapped primitive value matters: extra properties, overridden `valueOf`, and wrapper `equals()` methods are ignored. Built-in wrapper methods read the actual value; an arbitrary object cannot become a wrapper by defining `valueOf`. Use [`isEqual.strict`](#isequalstrictvalue-other) when a wrapper must remain distinct from its primitive value or when its own properties matter. Distinct functions and unsupported objects require the same reference unless a custom rule applies. See [custom equality](#custom-equality) and [errors and supported inputs](#errors-and-supported-inputs).
+Only the wrapped primitive value matters: extra properties, overridden `valueOf`, and wrapper [`equals()`](#instance-equality-hooks) methods are ignored. Built-in wrapper methods read the actual value; an arbitrary object cannot become a wrapper by defining `valueOf`. Use [`isEqual.strict`](#isequalstrictvalue-other) when a wrapper must remain distinct from its primitive value or when its own properties matter. Distinct functions and unsupported objects require the same reference unless a custom rule applies. See [custom equality](#custom-equality) and [errors and supported inputs](#errors-and-supported-inputs).
 
 ---
 
@@ -136,7 +136,7 @@ Checks whether two values are deeply equal, preserving primitive types and disti
 
 Also exported as [`isStrictEqual`](#isequalstrictvalue-other).
 
-Use this mode when both the contents and the distinction between a primitive and its wrapper matter. It compares nested contents of arrays and supported objects, so separate objects can still be equal. For example, two separate `new Number(1)` objects can compare equal, but `new Number(1)` is not equal to the primitive number `1`. Ordinary constructors must match unless applicable `equals()` methods override that check.
+Use this mode when both the contents and the distinction between a primitive and its wrapper matter. It compares nested contents of arrays and supported objects, so separate objects can still be equal. For example, two separate `new Number(1)` objects can compare equal, but `new Number(1)` is not equal to the primitive number `1`. Ordinary constructors must match unless applicable [`equals()`](#instance-equality-hooks) methods override that check.
 
 Strict mode performs deep comparison rather than JavaScript's `===` reference check. Its special-value and wrapper rules are described in the examples and notes below.
 
@@ -151,7 +151,7 @@ Strict mode performs deep comparison rather than JavaScript's `===` reference ch
 
 **Errors**
 
-- `TypeError` if an invoked `equals()` method returns a non-boolean.
+- `TypeError` if an invoked [`equals()`](#instance-equality-hooks) method returns a non-boolean.
 - Errors from getters, proxy traps, invoked methods and invalid binary views are passed through to the caller.
 
 A normal mismatch returns `false`; see [errors and supported inputs](#errors-and-supported-inputs).
@@ -225,7 +225,7 @@ isStrictEqual(1, '1');                               // => false
 
 `NaN` equals `NaN`, and positive and negative zero are equal. Two wrappers are compared by their wrapped values and own properties, so additional wrapper properties matter in this mode.
 
-Strict mode still performs deep comparisons and ignores `Map`/`Set` insertion order. Separate objects can be equal, property descriptor flags can differ, and a shared child can equal separate children with the same values. When both objects have `equals()` methods that return `true`, those methods override structural and constructor checks. See [custom equality](#custom-equality), [circular references](#circular-references), and [errors and supported inputs](#errors-and-supported-inputs).
+Strict mode still performs deep comparisons and ignores `Map`/`Set` insertion order. Separate objects can be equal, property descriptor flags can differ, and a shared child can equal separate children with the same values. When both objects have [`equals()`](#instance-equality-hooks) methods that return `true`, those methods override structural and constructor checks. See [custom equality](#custom-equality), [circular references](#circular-references), and [errors and supported inputs](#errors-and-supported-inputs).
 
 The attached property is read-only and non-enumerable.
 
@@ -252,7 +252,7 @@ Unlike JavaScript's general `==` operator, arbitrary arrays, dates, and objects 
 
 **Errors**
 
-- `TypeError` if an invoked `equals()` method returns a non-boolean.
+- `TypeError` if an invoked [`equals()`](#instance-equality-hooks) method returns a non-boolean.
 - Errors from getters, proxy traps, invoked methods and invalid binary views are passed through to the caller.
 
 A normal mismatch returns `false`; see [errors and supported inputs](#errors-and-supported-inputs).
@@ -404,7 +404,7 @@ isEqual.custom(1, 2, () => 'yes');                       // => throws TypeError
 
 **Notes**
 
-The customiser runs before identity checks, wrapper unboxing and instance `equals()` methods. Returning a boolean decides the whole pair immediately; `false` does not request fallback, and `true` for objects skips their children. The callback is not a guaranteed visitor. The attached property is read-only and non-enumerable. See the [custom equality walkthrough](#when-custom-comparison-is-useful) for nested decisions and [`isEqual.create`](#isequalcreatecustomizer-options) to reuse a configured comparator.
+The customiser runs before identity checks, wrapper unboxing and instance [`equals()`](#instance-equality-hooks) methods. Returning a boolean decides the whole pair immediately; `false` does not request fallback, and `true` for objects skips their children. The callback is not a guaranteed visitor. The attached property is read-only and non-enumerable. See the [custom equality walkthrough](#when-custom-comparison-is-useful) for nested decisions and [`isEqual.create`](#isequalcreatecustomizer-options) to reuse a configured comparator.
 
 ---
 
@@ -492,7 +492,7 @@ Create reusable comparators outside hot loops. The factory validates configurati
 
 **`Date` and `RegExp` values are compared by their contents. `Promise` and other unsupported objects normally require the same object reference.** The library cannot inspect every kind of internal state.
 
-The tables below describe the standard comparison rules. A customiser can return `true` or `false` to decide equality for the two values it receives, or `undefined` to use the selected standard mode. Objects can also define equality through `equals()` methods. See [custom equality](#custom-equality) for how these rules interact and which values are passed to a customiser.
+The tables below describe the standard comparison rules. A customiser can return `true` or `false` to decide equality for the two values it receives, or `undefined` to use the selected standard mode. Objects can also define equality through [`equals()`](#instance-equality-hooks) methods. See [custom equality](#custom-equality) for how these rules interact and which values are passed to a customiser.
 
 #### Value and structural comparison
 
@@ -617,13 +617,13 @@ isEqual(
 );                                                   // => false
 ```
 
-A customiser can define equality for these values. Objects can also override the standard rules when both objects have `equals()` methods that return `true`. Distinct functions require a caller customiser to compare equal; their own `equals()` methods are ignored.
+A customiser can define equality for these values. Objects can also override the standard rules when both objects have [`equals()`](#instance-equality-hooks) methods that return `true`. Distinct functions require a caller customiser to compare equal; their own [`equals()`](#instance-equality-hooks) methods are ignored.
 
 Circular objects, `Array`, `Map` and `Set` values are supported; see [circular references](#circular-references). Getters, proxies, invalid hooks, and invalid binary views can still throw. See [errors and supported inputs](#errors-and-supported-inputs).
 
 ### Comparison rules
 
-These rules apply to nested values as well as the top-level inputs. A caller customiser runs first and can reject even identical references. If it returns `undefined`, or no customiser is used, identical references are accepted immediately. For other objects, `equals()` methods can override the structural and constructor checks as described under [custom equality](#custom-equality). The wrapper rules below also apply.
+These rules apply to nested values as well as the top-level inputs. A caller customiser runs first and can reject even identical references. If it returns `undefined`, or no customiser is used, identical references are accepted immediately. For other objects, [`equals()`](#instance-equality-hooks) methods can override the structural and constructor checks as described under [custom equality](#custom-equality). The wrapper rules below also apply.
 
 **Unboxed** means comparing the contained primitive value. **Coercion** means converting primitive values for comparison.
 
@@ -643,7 +643,7 @@ Default and loose modes ignore extra wrapper properties. `arguments` objects omi
 
 #### Objects and property keys
 
-Property order and descriptor flags (`enumerable`, `writable`, `configurable`) do not affect equality. An own property must exist on both sides; an inherited property does not substitute for it. Getters are read as values, so accessors can execute user code. Inherited data is ignored, except constructor checking and the custom `equals` protocol. An **own** property named `constructor` remains compared data, including in loose mode. Default and strict modes also apply the precheck below.
+Property order and descriptor flags (`enumerable`, `writable`, `configurable`) do not affect equality. An own property must exist on both sides; an inherited property does not substitute for it. Getters are read as values, so accessors can execute user code. Inherited data is ignored, except constructor checking and the custom [`equals`](#instance-equality-hooks) protocol. An **own** property named `constructor` remains compared data, including in loose mode. Default and strict modes also apply the precheck below.
 
 Structural comparison uses the keys exposed by `Reflect.ownKeys()` and reads their values. For a proxy, these can differ from the target's actual properties. Changing only the order of the exposed keys does not change equality.
 
@@ -703,7 +703,7 @@ isEqual(first.buffer, second.buffer);        // => false
 
 ### Custom equality
 
-You can pass a customiser for a particular comparison or define an `equals(other)` method on an object. The customiser runs first. Returning `undefined` allows the standard rules to run, including object `equals()` methods where applicable. Neither mechanism changes the library globally.
+You can pass a customiser for a particular comparison or define an [`equals(other)`](#instance-equality-hooks) method on an object. The customiser runs first. Returning `undefined` allows the standard rules to run, including object [`equals()`](#instance-equality-hooks) methods where applicable. Neither mechanism changes the library globally.
 
 #### When custom comparison is useful
 
@@ -899,7 +899,7 @@ Optional capabilities are captured when each entry point loads. Removing them be
 | `SharedArrayBuffer` and its native `byteLength` getter                                                               | Compare byte contents and own properties.                                                                         | Shared buffers use the unsupported-object rules. Ordinary buffers, views and collections remain available.                                                                                                                                                                                                                                                                                          |
 | `BigInt64Array` and `BigUint64Array` constructor globals                                                             | Compare native elements and own properties through the shared typed-array handler.                                | The library never reads these constructor globals. Existing native instances can still be compared if the required shared typed-array intrinsics are available. Creating instances requires the appropriate native constructor.                                                                                                                                                                     |
 | RegExp flag getters: `hasIndices`, `global`, `ignoreCase`, `multiline`, `dotAll`, `unicode`, `unicodeSets`, `sticky` | Compare all native flags supported by the engine.                                                                 | A flag the engine cannot construct is omitted. If the engine accepts a flag but its getter is unavailable, comparisons requiring flag inspection throw an `Error` mentioning unavailable RegExp flag getters. Identity, customisers, instance hooks and mismatches already established by kind, constructor or source keep their usual precedence. Instance properties are not used as substitutes. |
-| Trusted `Buffer` global and `Buffer.prototype.equals`                                                                | Native Buffer equality methods are excluded from application-hook dispatch. Payloads use the typed-array handler. | Without `Buffer`, ordinary typed arrays and application hooks still work; host-Buffer handling has the [environment requirement](#instance-equality-hooks). Without its native `equals` method, Buffer payload comparison still works. `Buffer.isBuffer` is never called.                                                                                                                           |
+| Trusted `Buffer` global and `Buffer.prototype.equals`                                                                | Native Buffer equality methods are excluded from application-hook dispatch. Payloads use the typed-array handler. | Without `Buffer`, ordinary typed arrays and application hooks still work; host-Buffer handling has the [environment requirement](#instance-equality-hooks). Without its native [`equals`](#instance-equality-hooks) method, Buffer payload comparison still works. `Buffer.isBuffer` is never called.                                                                                               |
 | `globalThis`                                                                                                         | Bundles use it to locate the global export target.                                                                | Browser-global and AMD loaders use their existing top-level global fallback.                                                                                                                                                                                                                                                                                                                        |
 
 There are no public conversion functions. Optional wrapper unboxing is the only conditional conversion affected here. It does not replace or mutate caller inputs, and customisers receive the original values before it runs. Configuration errors and exceptions from invoked user code still propagate.
@@ -910,13 +910,13 @@ These rules apply to the root API, public function subpaths and all supplied bun
 
 ### Errors and supported inputs
 
-An ordinary type or value mismatch returns `false`. Errors from getters, proxy traps, and custom callbacks or `equals()` methods are passed to the caller. An invalid callback or method result throws `TypeError`. Detached or out-of-bounds binary views may throw a native error. With no caller customiser, or after it returns `undefined`, identical references are accepted before instance hooks or binary-view checks.
+An ordinary type or value mismatch returns `false`. Errors from getters, proxy traps, and custom callbacks or [`equals()`](#instance-equality-hooks) methods are passed to the caller. An invalid callback or method result throws `TypeError`. Detached or out-of-bounds binary views may throw a native error. With no caller customiser, or after it returns `undefined`, identical references are accepted before instance hooks or binary-view checks.
 
-`Promise`, `WeakMap`, `WeakSet`, `Error`, `URL` and other unsupported objects compare equal only by reference, unless a caller customiser or both objects' `equals()` methods define equality. Private class fields cannot be inspected automatically: use an `equals()` method or a customiser with access to that state. A `Symbol.toStringTag` label alone cannot make an object a supported built-in; the library checks built-in types using their native methods. If no supported built-in type is found, an object with an unknown type tag is not compared structurally.
+`Promise`, `WeakMap`, `WeakSet`, `Error`, `URL` and other unsupported objects compare equal only by reference, unless a caller customiser or both objects' [`equals()`](#instance-equality-hooks) methods define equality. Private class fields cannot be inspected automatically: use an [`equals()`](#instance-equality-hooks) method or a customiser with access to that state. A `Symbol.toStringTag` label alone cannot make an object a supported built-in; the library checks built-in types using their native methods. If no supported built-in type is found, an object with an unknown type tag is not compared structurally.
 
 Proxy targets are not unwrapped. A proxy around a native wrapper is not treated as the genuine wrapper when reading its hidden value. Some proxies can instead take the ordinary-object path and compare equal from their exposed properties even when their targets contain different hidden values. Other proxies can be opaque or throw through native checks or traps. Do not treat proxy equality as proof of equal target state: compare the original values or supply a caller customiser that knows the required state. Do not assume that every proxy uses identity-only comparison.
 
-Browser `document.all` follows the unsupported-object rules, despite its unusual `typeof` result. Identical references compare equal; a caller customiser or both objects' `equals()` methods can define equality with another object. Comparisons against `null` or `undefined` return `false`, even in loose mode, unless a caller customiser overrides the result. A customiser returning `undefined` uses these standard rules.
+Browser `document.all` follows the unsupported-object rules, despite its unusual `typeof` result. Identical references compare equal; a caller customiser or both objects' [`equals()`](#instance-equality-hooks) methods can define equality with another object. Comparisons against `null` or `undefined` return `false`, even in loose mode, unless a caller customiser overrides the result. A customiser returning `undefined` uses these standard rules.
 
 Compared data graphs must be finite and remain unchanged during comparison. Cycles are supported; shared backing memory must also remain stable. Callbacks and hooks must follow the consistency rules above. Native built-ins must keep their standard prototype chains; subclasses are supported, but replacing a built-in's prototype with an unrelated object or `null` can prevent correct type detection. Ordinary dictionaries created with `Object.create(null)` are supported. Getters, hooks, and proxy traps execute normally; the library does not sandbox them.
 
@@ -948,4 +948,4 @@ An object with an optional readonly `mode` of type [`EqualityMode`](#equalitymod
 
 The callable `(value: unknown, other: unknown) => boolean` interface of [`isEqual`](#isequalvalue-other), with readonly [`strict`](#isequalstrictvalue-other), [`loose`](#isequalloosevalue-other), [`custom`](#isequalcustomvalue-other-customizer-options) and [`create`](#isequalcreatecustomizer-options) methods. It describes that function, not the non-callable root namespace.
 
-Comparison is synchronous. The comparator returned by [`isEqual.create()`](#isequalcreatecustomizer-options) has the plain [`EqualityComparator`](#equalitycomparator) signature, without the attached methods of [`EqualityFunction`](#equalityfunction). The root export object is not callable. Full callback and configuration rules, including validation and exceptions, are in [caller customisers](#caller-customisers).
+Comparison is synchronous. The comparator returned by [`isEqual.create()`](#isequalcreatecustomizer-options) has the plain [`EqualityComparator`](#equalitycomparator) signature, without the attached methods of `EqualityFunction`. The root export object is not callable. Full callback and configuration rules, including validation and exceptions, are in [caller customisers](#caller-customisers).

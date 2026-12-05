@@ -38,17 +38,19 @@ yarn add go-equality
 
 ### Runtime support
 
-| Environment | Requirement                                                                                                                            |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| CommonJS    | Node.js {{NODE_MIN_VERSION}} or later through the package root or function subpaths.                                                   |
-| ES modules  | Native default and named imports work on Node.js 14.13.0 or later, or Node.js 12.20.0+ within 12.x, through CommonJS interoperability. |
-| Browser     | ES2017 syntax plus `Map`, `Set`, `Symbol`, `Reflect.ownKeys` and `Reflect.apply`.                                                      |
+<!-- prettier-ignore -->
+| Environment | Requirement |
+| --- | --- |
+| CommonJS | Node.js {{NODE_MIN_VERSION}} or later for the package root and function subpaths. |
+| ES modules | Node.js 14.13.0 or later, or Node.js 12.x from 12.20.0, for native default and named imports through CommonJS interoperability. |
+| Browser | ES2017 syntax plus `Map`, `Set`, `Symbol`, `Reflect.ownKeys` and `Reflect.apply`. |
 
-- **Optional features:** BigInt, BigInt typed arrays, `SharedArrayBuffer` and newer regular-expression flags depend on the runtime. Their absence does not stop the package loading or comparing unrelated values. See [native capabilities](docs/API.md#native-runtime-capabilities) for the comparison rules when a feature is unavailable.
-- **Polyfills:** The library does not install global polyfills.
-- **Browser modules:** There is no standalone browser ES module build; use the [browser bundles](#browser).
+- **Optional features.** BigInt, BigInt typed arrays, `SharedArrayBuffer` and newer regular-expression flags depend on the runtime. The package still loads and compares unrelated values when those features are unavailable. See [native capabilities](docs/API.md#native-runtime-capabilities) for the comparison rules.
+- **Browser modules.** The [UMD bundles](#browser) are the package's standalone browser builds.
+- **Node VM and sandbox.** For host `Buffer` values passed into a Node VM or sandbox, follow the [Buffer setup requirements](docs/API.md#instance-equality-hooks) before loading the library.
+- **Polyfills.** The package installs no global polyfills.
 
-For host `Buffer` values passed into a Node VM or sandbox, follow the [Buffer setup requirements](docs/API.md#instance-equality-hooks) before loading the library.
+See [Development](#development) for contributor requirements.
 
 ## Usage
 
@@ -61,9 +63,9 @@ import { isEqual } from 'go-equality';
 isEqual({ items: [1] }, { items: [1] });   // => true
 isEqual({ items: [1] }, { items: [2] });   // => false
 
-isEqual(1, '1');                           // => false
-isEqual.strict(1, '1');                    // => false
-isEqual.loose(1, '1');                     // => true
+isEqual(1, '1');         // => false
+isEqual.strict(1, '1');  // => false
+isEqual.loose(1, '1');   // => true
 ```
 
 ### CommonJS
@@ -75,9 +77,9 @@ const { isEqual } = require('go-equality');
 isEqual({ items: [1] }, { items: [1] });   // => true
 isEqual({ items: [1] }, { items: [2] });   // => false
 
-isEqual(1, '1');                           // => false
-isEqual.strict(1, '1');                    // => false
-isEqual.loose(1, '1');                     // => true
+isEqual(1, '1');         // => false
+isEqual.strict(1, '1');  // => false
+isEqual.loose(1, '1');   // => true
 ```
 
 ### Function subpaths
@@ -88,9 +90,9 @@ import isEqual from 'go-equality/isEqual';
 import { isStrictEqual } from 'go-equality/isStrictEqual';
 import { isLooseEqual } from 'go-equality/isLooseEqual';
 
-isEqual({ id: 1 }, { id: 1 });     // => true
-isStrictEqual(1, new Number(1));   // => false
-isLooseEqual(1, '1');              // => true
+isEqual({ id: 1 }, { id: 1 });   // => true
+isStrictEqual(1, '1');           // => false
+isLooseEqual(1, '1');            // => true
 ```
 
 These paths support default and named ES module imports. In CommonJS, `require('go-equality/isEqual')` returns the function directly.
@@ -101,12 +103,10 @@ Internal `src/` paths remain private.
 
 ### Browser
 
-Load Go Equality from jsDelivr or host a bundle yourself:
-
 - [Minified bundle](https://cdn.jsdelivr.net/npm/{{NAME}}@{{VERSION}}/dist/go-equality.min.js)
 - [Readable bundle](https://cdn.jsdelivr.net/npm/{{NAME}}@{{VERSION}}/dist/go-equality.js)
 
-The bundle exposes `goEquality`:
+Both bundles expose [`goEquality`](docs/API.md#api-summary) when loaded with a script tag.
 
 <!-- prettier-ignore -->
 ```html
@@ -117,39 +117,41 @@ The bundle exposes `goEquality`:
   isEqual({ items: [1] }, { items: [1] });   // => true
   isEqual({ items: [1] }, { items: [2] });   // => false
 
-  isEqual(1, '1');                           // => false
-  isEqual.strict(1, '1');                    // => false
-  isEqual.loose(1, '1');                     // => true
+  isEqual(1, '1');         // => false
+  isEqual.strict(1, '1');  // => false
+  isEqual.loose(1, '1');   // => true
 </script>
 ```
 
-Both bundles are included under `dist/` in the npm package and support CommonJS and AMD loaders. Each has a source map to the original modules.
+Both bundles support CommonJS and AMD loaders and include source maps and licence notices.
 
 ## Common tasks
 
 <!-- prettier-ignore -->
 | Task | API |
 | --- | --- |
-| [Compare using different modes](#compare-using-different-modes) | [`isEqual`](docs/API.md#isequalvalue-other), [`isEqual.strict`](docs/API.md#isequalstrictvalue-other), [`isEqual.loose`](docs/API.md#isequalloosevalue-other) |
-| [Custom equality](#custom-equality) | [`isEqual.custom`](docs/API.md#isequalcustomvalue-other-customizer-options), [`isEqual.create`](docs/API.md#isequalcreatecustomizer-options) |
+| [Compare settings from different sources](#compare-settings-from-different-sources) | [`isEqual()`](docs/API.md#isequalvalue-other), [`isEqual.loose()`](docs/API.md#isequalloosevalue-other) |
+| [Compare text without regard to case](#compare-text-without-regard-to-case) | [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options), [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) |
 
-### Compare using different modes
+### Compare settings from different sources
 
-Use the imported [`isEqual`](docs/API.md#isequalvalue-other) function to choose how primitive values and wrappers compare.
+A saved setting may store a page size as a number while a form returns it as text. Use [`isEqual()`](docs/API.md#isequalvalue-other) when primitive types must match and [`isEqual.loose()`](docs/API.md#isequalloosevalue-other) when primitive conversions are acceptable throughout the data. Use [`isEqual.strict()`](docs/API.md#isequalstrictvalue-other) when primitive wrappers must also remain distinct from primitive values.
 
 <!-- prettier-ignore -->
 ```javascript
-isEqual(new Number(1), 1);                     // => true
-isEqual.strict(new Number(1), 1);              // => false
-isEqual.strict(new Number(1), new Number(1));  // => true
-isEqual.loose(1, '1');                         // => true
+import { isEqual } from 'go-equality';
+
+const savedSettings = { pageSize: 25 };
+const formSettings = { pageSize: '25' };
+
+isEqual(savedSettings, formSettings);              // => false
+isEqual.loose(savedSettings, formSettings);        // => true
+isEqual.loose(savedSettings, { pageSize: '50' });  // => false
 ```
 
-### Custom equality
+### Compare text without regard to case
 
-Use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) to compare values with your own rule, or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to save the rule for repeated comparisons. The callback, called a **customiser**, can handle particular values and leave others to standard comparison.
-
-Compare text without regard to letter case and require the counts to match.
+Use [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) to ignore letter case in strings and apply standard comparison to other values, including counts. Use [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to reuse the custom rule.
 
 <!-- prettier-ignore -->
 ```javascript
@@ -174,23 +176,7 @@ sameEntry(saved, current);                   // => true
 sameEntry(saved, changed);                   // => false
 ```
 
-| Customiser result | Effect on the current pair                                        |
-| ----------------- | ----------------------------------------------------------------- |
-| `true`            | Treat the pair as equal without comparing its nested values.      |
-| `false`           | Treat the pair as unequal; do not use standard comparison for it. |
-| `undefined`       | Continue with the selected standard comparison mode.              |
-
-- The customiser runs before standard comparison and object `equals()` methods.
-- Return `true`, `false` or `undefined` synchronously, and leave the inputs unchanged.
-- Give a consistent answer for the same pair during one comparison.
-- The customiser may run multiple times during one comparison. Each result applies to the current pair of values.
-- It is not guaranteed to receive every nested value and receives no property name or path. Do not rely on the number or order of calls.
-
-The rule applies to every string pair it receives. Use a separate comparison function when rules differ by field.
-
-Pass `{ mode: 'strict' }` or `{ mode: 'loose' }` as the options argument to [`isEqual.custom()`](docs/API.md#isequalcustomvalue-other-customizer-options) or [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) to choose the standard rules used when the callback returns `undefined`. The default is `'default'`.
-
-See [custom equality](docs/API.md#custom-equality) for callback validation and how custom rules interact with object `equals()` methods.
+This rule applies to every string pair the customiser receives. Use a separate comparison function when rules differ by field. See [Caller customisers](docs/API.md#caller-customisers) for return values, comparison order and fallback settings.
 
 ## API summary
 
@@ -205,21 +191,15 @@ The **fallback mode** supplies the standard comparison rules used when your cust
 
 ### Comparison modes
 
-Every mode compares the contents of arrays and supported objects, including nested values. Choose how primitive types and wrapper objects should be handled:
-
-- **Default:** compare primitive wrappers by the values they contain. For example, `new Number(1)` is considered equal to the primitive number `1`.
-- **Strict:** preserve primitive types. `new Number(1)` differs from the primitive number `1`, while two `Number` objects containing `1` can compare equal.
-- **Loose:** also allow primitive conversions, such as `1` matching `'1'`, including inside nested data.
-
-A **primitive wrapper** is an object containing a primitive value. For example, `new Number(1)` creates a `Number` object containing the primitive number `1`. **Unboxed** below means that only the contained primitive value is compared. **Coercion** means converting primitive values for comparison.
+Every mode compares the contents of arrays and supported objects, including nested values.
 
 | Rule                         | Default: [`isEqual`](docs/API.md#isequalvalue-other) | Strict: [`isEqual.strict`](docs/API.md#isequalstrictvalue-other) | Loose: [`isEqual.loose`](docs/API.md#isequalloosevalue-other) |
 | ---------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| Primitive types              | Must match                                           | Must match                                                       | May coerce                                                    |
-| Primitive wrappers           | Unboxed                                              | Preserved                                                        | Unboxed                                                       |
+| Primitive types              | Must match                                           | Must match                                                       | May be converted                                              |
+| Primitive wrappers           | Compare the contained value                          | Preserve the wrapper                                             | Compare the contained value                                   |
 | Ordinary object constructors | Must match                                           | Must match                                                       | Ignored                                                       |
 
-See [Compare using different modes](#compare-using-different-modes) for executable examples.
+See [Compare settings from different sources](#compare-settings-from-different-sources) for an example.
 
 In every mode, `NaN` equals `NaN`, and positive and negative zero are equal. Loose mode does not convert arbitrary objects to primitives.
 
@@ -257,7 +237,7 @@ Circular references are supported. A shared child object can match separate chil
 ### Errors and supported inputs
 
 - Value mismatches return `false`.
-- Invalid customisers, options, callback results or `equals()` results throw `TypeError`.
+- Invalid customisers, options, callback results or [`equals()`](docs/API.md#instance-equality-hooks) results throw `TypeError`.
 - Errors thrown while reading inputs or running user code are passed to the caller.
 - Compared data must have a finite structure and remain unchanged during comparison, including shared backing memory. Circular references are supported.
 
@@ -267,46 +247,39 @@ Proxy targets are not unwrapped. See [errors and supported inputs](docs/API.md#e
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-Comparison functions accept two `unknown` values and return `boolean`. They do not narrow the inputs as TypeScript type guards. [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) returns a reusable function with the same input and return types.
+Comparison functions accept two `unknown` values and return `boolean` without narrowing either input. [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) returns a reusable comparator with the same input and result types. Customisers receive no bound object as `this`. Bind methods that need a receiver or call them from an arrow function.
 
-Consumer declarations support TypeScript 3.0 or later. Additional module-resolution requirements are:
-
-- **Node16/NodeNext:** TypeScript 4.7 or later.
-- **Bundler:** TypeScript 5.0 or later.
+Consumer declarations require TypeScript 3.0 or later. Node16 and NodeNext resolution require TypeScript 4.7 or later. Bundler resolution requires TypeScript 5.0 or later.
 
 Named imports from function subpaths require Node16, NodeNext or Bundler resolution. With legacy `node` resolution, use named root imports or default subpath imports. Default subpath imports need `esModuleInterop` for CommonJS output, or `allowSyntheticDefaultImports` for ES module output.
 
-See [TypeScript types](docs/API.md#typescript-types) for the comparator, customiser, mode and options declarations, and [Usage](#usage) for imports.
-
-Customisers are called without an object bound as `this`. Bind callbacks that need `this`, or wrap the method call in an arrow function; see [caller customisers](docs/API.md#caller-customisers).
+See [TypeScript types](docs/API.md#typescript-types) for comparator, customiser, mode and option types, and [consumer compiler compatibility](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md#consumer-typescript-compatibility) for tested configurations.
 
 ## Performance
 
-Custom comparisons run your callback before built-in equality checks. They can take longer than standard comparisons, especially for large `Map` and `Set` values.
+Large `Map` or `Set` values with many possible matches can require substantial time and memory. Memory use can grow with the square of the collection size. Deep nesting is supported, and comparisons have no fixed time or memory budget.
 
-[`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) checks the callback and options once. Each call still compares the values and runs your callback.
+Custom comparisons call your customiser before the built-in checks. For repeated comparisons with the same customiser and options, [`isEqual.create()`](docs/API.md#isequalcreatecustomizer-options) validates them once. Each call still compares the values and runs the customiser. The library leaves inputs intact and stores no comparison results between calls.
 
-Large `Map` or `Set` values with many possible matches can require substantial time and memory. Memory use can grow with the square of the collection size. Deep nesting is supported, but comparisons have no fixed time or memory budget.
-
-The library does not change inputs or cache comparison results between calls. See the [benchmark and memory guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md#benchmarks-and-memory) for measurements and limits.
+See the [benchmark and memory guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md#benchmarks-and-memory) for measurement commands, workloads and limits.
 
 ## Migration
 
-Key changes when upgrading from 1.0.4 to version 2:
+These changes apply when upgrading from 1.0.4 to 2.x.
 
-- Replace internal `src/` imports with root imports such as [`isEqual`](docs/API.md#isequalvalue-other) from `go-equality`. See the [import upgrade steps](docs/migration.md#use-public-imports).
+- Replace internal `src/` imports with root imports such as [`isEqual`](docs/API.md#isequalvalue-other) from `go-equality`.
 - Replace the browser global `Equality` with `goEquality`.
-- Make instance [`equals()`](docs/API.md#instance-equality-hooks) methods return `true` or `false`; either object can reject the comparison, and both must accept it to bypass structural checks.
-- Loose mode no longer coerces arbitrary objects. Convert values explicitly when needed; see the [coercion upgrade guidance](docs/migration.md#convert-objects-explicitly).
-- Supported built-in types compare their contents, and own non-enumerable and symbol-keyed properties and sparse-array slots affect equality. Review the [comparison upgrade guidance](docs/migration.md#review-comparison-changes), including wrapper and constructor rules.
-- Expose the host's trusted `Buffer` constructor before loading the library in a VM that compares host Buffers. See the [VM Buffer setup](docs/migration.md#expose-host-buffers-in-a-vm).
-- Use Node.js 8.0.0 or later for CommonJS. See [runtime support](#runtime-support) for ES module and browser requirements.
+- Return `true` or `false` from instance [`equals()`](docs/API.md#instance-equality-hooks) methods. Either object can reject the comparison, and both must accept it to bypass structural checks.
+- Convert objects explicitly when loose comparisons need their primitive values.
+- Review comparisons involving built-in contents, own non-enumerable or symbol-keyed properties, sparse-array slots, wrappers and constructors.
+- Expose the trusted host `Buffer` constructor before loading the library in a VM that compares host Buffers.
+- Use Node.js 8.0.0 or later for CommonJS. See [Runtime support](#runtime-support) for ES module and browser requirements.
 
-See the [1.0.4 migration guide](docs/migration.md#upgrade-from-104) for the complete upgrade guidance.
+See the [1.0.4 migration guide](docs/migration.md#upgrade-from-104) for detailed upgrade steps and examples.
 
 ## Development
 
-Use npm for development. Contributor tools require Node.js 22.18+ within Node 22, or Node.js 24+; the lint toolchain does not support Node 23. This requirement is separate from [consumer runtime support](#runtime-support). Contributor checks use TypeScript {{TYPESCRIPT_VERSION}}.
+Use npm for development. Contributor tools require Node.js 22.18.0 or later on the 22.x line, or Node.js 24.0.0 or later. Contributor checks use TypeScript {{TYPESCRIPT_VERSION}}. See [Runtime support](#runtime-support) for consumer requirements.
 
 ```sh
 npm ci
@@ -316,25 +289,26 @@ npm test
 
 Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build` regenerates `README.md` and `docs/API.md`, then assembles the consumer package under `package/`, including the browser bundles in `package/dist/`. Use `npm run docs` for documentation-only updates.
 
-Run the standard gate with an exact Node.js 8.0.0 consumer executable, while keeping the command itself on a supported contributor Node version:
+Run the standard gate on a supported contributor runtime and point it to an exact Node.js 8.0.0 consumer executable.
 
 ```sh
 npm run verify -- --node /path/to/node-8.0.0
 ```
 
-`npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents and installed consumers. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example.
+`npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents and installed consumers. `npm run verify:all` takes the same runtime flag and adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example. See [browser setup](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md#browser-verification) for the required Python and Playwright tooling.
 
-See the [development guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md) for browser setup, exact-runtime selection, build recovery, release verification and local package installation. [Code quality](https://github.com/fishgoldworks/go-equality/blob/master/docs/code-quality.md) explains the shared tooling and formatting rules.
+The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input.
 
-The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input. See the [test coverage map](https://github.com/fishgoldworks/go-equality/blob/master/docs/test-coverage.md) for the contracts and checks behind these figures.
+See the [development guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md) for local installation, build recovery and release verification.
 
 ## Further reading
 
-- [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
-- [Changelog](CHANGELOG.md): release changes.
-- [Development guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md): contributor setup, verification, release and benchmark procedures.
-- [Engine design](https://github.com/fishgoldworks/go-equality/blob/master/docs/design.md): comparison internals and optimisation constraints.
-- [Test coverage map](https://github.com/fishgoldworks/go-equality/blob/master/docs/test-coverage.md): contracts, regression suites and known limits.
+- [Full API documentation](docs/API.md) covers signatures, parameters, examples and behavioural contracts.
+- [Changelog](CHANGELOG.md) records release changes.
+- [Development guide](https://github.com/fishgoldworks/go-equality/blob/master/CONTRIBUTING.md) covers contributor setup, verification, release and benchmark procedures.
+- [Engine design](https://github.com/fishgoldworks/go-equality/blob/master/docs/design.md) explains comparison internals and optimisation constraints.
+- [Test coverage map](https://github.com/fishgoldworks/go-equality/blob/master/docs/test-coverage.md) connects comparison contracts to regression suites and describes their limits.
+- [Code quality](https://github.com/fishgoldworks/go-equality/blob/master/docs/code-quality.md) explains the tooling and formatting rules.
 
 ## Licence
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0
+## 2.1.1
 
 ### Added
 
@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Set the default jsDelivr and UNPKG entry to the minified browser bundle.
 - Clarified root and function subpath imports and aligned the ES module, CommonJS and browser examples.
 - Added links from Common tasks to comparison recipes and their API entries.
 - Clarified how comparison modes handle primitive wrappers and their properties.

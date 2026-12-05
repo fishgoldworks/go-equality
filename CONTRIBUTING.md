@@ -92,14 +92,20 @@ The browser report path (`--output`) must be distinct from the selected tarball,
 
 ## Release candidates
 
-To prepare a candidate or rerun checks against a retained archive, use:
+Run the pack command to prepare a candidate.
 
 ```sh
 npm run pack:package -- --destination artifacts
-npm run verify:all -- --tarball artifacts/go-equality-2.1.0.tgz --node /path/to/node-8.0.0
-npm run test:package -- --tarball artifacts/go-equality-2.1.0.tgz --node /path/to/node-8.0.0
-npm run test:runtime -- --tarball artifacts/go-equality-2.1.0.tgz --node /path/to/node-16.0.0
-npm run test:browser -- --tarball artifacts/go-equality-2.1.0.tgz --browser all
+```
+
+Set `tarball` to the path reported by the pack command or to the path of a retained archive.
+
+```sh
+tarball='/path/to/candidate.tgz'
+npm run verify:all -- --tarball "$tarball" --node /path/to/node-8.0.0
+npm run test:package -- --tarball "$tarball" --node /path/to/node-8.0.0
+npm run test:runtime -- --tarball "$tarball" --node /path/to/node-16.0.0
+npm run test:browser -- --tarball "$tarball" --browser all
 ```
 
 `pack:package` builds fresh complete output, packs the generated `package/` directory, and reports the tarball path and SHA-256 digest. It writes the digest beside the archive as `.tgz.sha256`. It overrides inherited npm dry-run settings and requires a new archive from a unique staging directory. If replacing the previous archive and digest fails, it restores both files. If restoration also fails, the error identifies the retained recovery directory. A staging cleanup failure also makes the command fail. Packing alone does not run the full release gate. Without `--destination`, packing and verification retain their candidate in a unique directory under the operating system's temporary directory. Use the ignored `artifacts/` directory for intentional release artefacts; keep disposable output outside the checkout.

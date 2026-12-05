@@ -1,6 +1,6 @@
 {
   "name": "go-equality",
-  "version": "2.2.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Check whether two JavaScript values are equal.",
   "license": "MIT",
@@ -9,18 +9,11 @@
     "url": "https://github.com/fishgoldworks"
   },
   "keywords": [
-    "equal",
-    "deep equal",
-    "loose equal",
-    "strict equal",
-    "loosely equal",
-    "strictly equal",
     "equality",
     "deep equality",
-    "loose equality",
     "strict equality",
-    "equality check",
-    "check equality"
+    "loose equality",
+    "custom equality"
   ],
   "homepage": "https://github.com/fishgoldworks/go-equality",
   "repository": {

@@ -46,7 +46,7 @@ test('one API summary source produces links appropriate to each document', () =>
   const sources = templates();
 
   sources.API = sources.API.replace(
-    'Checks whether two values are deeply equal. Primitive wrappers are compared by their contained values. For example, `new Number(1)` is considered equal to the primitive number `1`.',
+    'Checks whether two values are deeply equal. Primitive types must match after unwrapping primitive wrapper objects.',
     'Updated summary description.'
   );
   const result = render(sources, metadata, api);
