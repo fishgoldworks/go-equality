@@ -2,7 +2,7 @@
   "name": "go-equality",
   "version": "2.1.1",
   "private": true,
-  "description": "Check whether two JavaScript values are equal.",
+  "description": "Equality checks for JavaScript values.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",
