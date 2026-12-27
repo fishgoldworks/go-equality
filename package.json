@@ -10,10 +10,10 @@
   },
   "keywords": [
     "equality",
-    "deep equality",
-    "strict equality",
-    "loose equality",
-    "custom equality"
+    "deep-equality",
+    "strict-equality",
+    "loose-equality",
+    "custom-equality"
   ],
   "homepage": "https://github.com/fishgoldworks/go-equality",
   "repository": {
